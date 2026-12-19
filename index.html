@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistent Okey</title>
+<style>
+  :root { color-scheme: dark; --bg:#1e2127; --panel:#282c34; --fg:#f2f2f2; --muted:#a5abb5; --r:#b3322c; --g:#d9a514; --a:#2c6fbf; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:20px 16px; }
+  #advice { font-size:26px; line-height:1.2; margin:0; min-height:62px; text-wrap:balance; }
+  #detail { color:var(--muted); margin:6px 0 16px; min-height:48px; white-space:pre-line; }
+  .row { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin-bottom:6px; }
+  button { font:inherit; color:var(--fg); background:var(--panel); border:1px solid #4a505c; border-radius:6px; padding:8px 12px; cursor:pointer; }
+  button:hover { border-color:#8b93a1; }
+  button:focus-visible { outline:3px solid #8ab8ff; outline-offset:2px; }
+  .card { font-size:20px; font-weight:700; padding:12px 0; border:3px solid transparent; color:#fff; background:var(--c); }
+  .card[data-c="1"] { color:#231a00; }
+  .card.hand { background:#fff; color:var(--ink); border-color:var(--c); }
+  .card.out { background:#30343c; color:#848b97; text-decoration:line-through; }
+  .legend { color:var(--muted); font-size:14px; margin:8px 0 16px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .score { margin-left:auto; display:flex; gap:6px; align-items:center; font-weight:600; font-variant-numeric:tabular-nums; }
+  .score button { padding:4px 11px; }
+  details { margin-top:20px; color:var(--muted); font-size:15px; }
+  summary { cursor:pointer; color:var(--fg); }
+  video { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="advice" aria-live="polite"></h1>
+  <p id="detail"></p>
+  <div id="cards"></div>
+  <p class="legend">Colorat = în pachet · Alb = în mână · Gri = ieșită</p>
+  <div class="bar">
+    <button id="new">Joc nou</button>
+    <button id="undo">Înapoi</button>
+    <button id="read">Citește ecranul</button>
+    <button id="photo">Pune o poză</button>
+    <input id="file" type="file" accept="image/*" hidden>
+    <span class="score"><span id="score"></span><button id="minus" aria-label="Scade 10 puncte">−</button><button id="plus" aria-label="Adaugă 10 puncte">+</button></span>
+  </div>
+  <details>
+    <summary>Cum se folosește</summary>
+    <p><b>Manual:</b> apasă pe cărțile pe care le tragi; devin albe. Când arunci sau combini o carte, apasă din nou pe ea; devine gri.</p>
+    <p><b>Cu poze:</b> apasă Win+Shift+S, decupează fereastra Okey, apoi apasă Ctrl+V în pagină. Fă o poză după fiecare carte trasă și după fiecare combinație.</p>
+    <p><b>Automat:</b> apasă „Citește ecranul” și alege fereastra Metin2. Ține pagina vizibilă lângă joc. Imaginea rămâne pe calculatorul tău.</p>
+  </details>
+  <video id="video" muted playsinline></video>
+</main>
+<script>
+"use strict";
+/* ---------- regulile si strategia ---------- */
+const FULL = (1 << 24) - 1, COLOR_NAMES = ["roșu", "galben", "albastru"], SILVER = 300, GOLD = 400;
+const bits = x => { x -= x >> 1 & 0x55555555; x = (x & 0x33333333) + (x >> 2 & 0x33333333); return (x + (x >> 4) & 0x0f0f0f0f) * 0x01010101 >>> 24; };
+const cardsOf = m => { const r = []; for (let c = 0; c < 24; c++) if (m >> c & 1) r.push(c); return r; };
+const COMBOS = [];                          // [masca, puncte]
+for (let v = 1; v <= 6; v++)
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) for (let c = 0; c < 3; c++)
+    COMBOS.push([1 << a * 8 + v - 1 | 1 << b * 8 + v | 1 << c * 8 + v + 1, (a === b && b === c ? 40 : 0) + v * 10]);
+for (let v = 1; v <= 8; v++) COMBOS.push([0x010101 << v - 1, 10 + v * 10]);
+COMBOS.sort((x, y) => y[1] - x[1]);
+const N = COMBOS.length, MASK = Int32Array.from(COMBOS, c => c[0]), PTS = COMBOS.map(c => c[1]);
+const WEIGHT = PTS.map(s => { const w = (s / 100) ** 4; return [0, w * .2, w * .7, w]; });
+const potential = new Float64Array(24);
+
+function worstCard(hand, deck) {
+  const alive = hand | deck;
+  potential.fill(0);
+  for (let i = 0; i < N; i++) {
+    const m = MASK[i]; let held = m & hand;
+    if (held && (m & alive) === m) {
+      const w = WEIGHT[i][bits(held)];
+      while (held) { const b = held & -held; potential[31 - Math.clz32(b)] += w; held ^= b; }
+    }
+  }
+  let best = -1;
+  for (let h = hand; h; h &= h - 1) { const c = 31 - Math.clz32(h & -h); if (best < 0 || potential[c] < potential[best]) best = c; }
+  return 1 << best;
+}
+function bestCombo(hand) { for (let i = 0; i < N; i++) if ((MASK[i] & hand) === MASK[i]) return i; return -1; }
+function rollout(hand, deck, order) {
+  let total = 0, pos = 0;
+  for (;;) {
+    while (pos < order.length && bits(hand) < 5) { const b = 1 << order[pos++]; hand |= b; deck &= ~b; }
+    const i = bestCombo(hand);
+    if (i >= 0 && (PTS[i] >= 50 || !deck)) { hand &= ~MASK[i]; total += PTS[i]; }
+    else if (!deck) return total;
+    else hand &= ~worstCard(hand, deck);
+  }
+}
+/* Mutarile posibile, cea mai buna prima. Conteaza mai ales pragurile cuferelor. */
+function advise(hand, deck, score, sims = 1500) {
+  const acts = COMBOS.filter(([m]) => (m & hand) === m).map(([m, s]) => ({ combo: true, mask: m, points: s }));
+  if (deck) for (const c of cardsOf(hand)) acts.push({ combo: false, mask: 1 << c, points: 0 });
+  for (const a of acts) a.value = a.final = a.silver = a.gold = 0;
+  const order = cardsOf(deck), rounds = deck ? sims : 1;
+  for (let r = 0; r < rounds; r++) {
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+    for (const a of acts) {
+      const t = score + a.points + rollout(hand & ~a.mask, deck, order);
+      a.final += t / rounds; a.silver += (t >= SILVER) / rounds; a.gold += (t >= GOLD) / rounds;
+    }
+  }
+  for (const a of acts) a.value = a.final / 1000 + a.silver + a.gold;
+  return acts.sort((x, y) => y.value - x.value);
+}
+
+/* ---------- citirea cartilor din imagine ---------- */
+const PITCH = 59, CARD_X = 4, CARD_W = 40, CARD_H = 45, REGION_W = 4 * PITCH + CARD_X + CARD_W;
+const FRAME_Y = [6, 38.9, 76, 23.4, 5.6], FRAME_TOL = [60, 14, 14, 14, 60], FRAME_FIRST = 1, FRAME_ROWS = 54;
+const DIGIT_ROWS = 30, DIGIT_COLS = 24, MAX_DIFF = 30;
+const DIGITS = [[7,"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111111111100000000011111111111111100000000011111111111111100000000011100000000011100000000110000000000111000000000110000000001110000000000100000000001110000000000100000000011100000000000000000000011100000000000000000000111000000000000000000001111000000000000000000001110000000000000000000011110000000000000000000011110000000000000000000111100000000000000000000111100000000000000000000111100000000000000000001111100000000000000"],[8,"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111110000000000000001111111111110000000000011111000011111000000000011110000001111000000000011100000000111100000000111100000000111100000000111110000000111100000000111110000000111100000000011111000001111000000000011111100011111000000000001111111111110000000000000111111111000000000000000011111111100000000000000111111111110000000000001111001111111000000000011110000011111100000000111100000001111100000000111100000000111110000000111100000000011110000000"],[3,"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111110000000000000001111111111110000000000011111000011111000000000011110000001111000000000011110000001111100000000011110000001111100000000011110000001111100000000001100000001111100000000000000000001111000000000000000000011111000000000000000000111110000000000000001111111000000000000000001111111000000000000000000000111110000000000000000000011111000000000000000000001111100000000000000000000111100000000000000000000111100000000111100000000111100000000"],[5,"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001100000000011111111111111100000000001111111111111100000000011111111111111000000000011000000000000000000000011000000000000000000000011000000000000000000000011000000000000000000000011000000000000000000000011001111100000000000000011111111111100000000000011110000111110000000000011000000011111000000000010000000001111100000000000000000000111100000000000000000000111100000000000000000000111110000000011000000000111100000000111100000000111110000000"],[4,"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001110000000000000000000011110000000000000000000011110000000000000000000111110000000000000000001111110000000000000000001111110000000000000000011111110000000000000000111011110000000000000000110011110000000000000001100011110000000000000011100011110000000000000011000011110000000000000110000011110000000000001110000011110000000000011100000011110000000000011000000011110000000000110000000011110000000000111111111111111110000000111111111111111110000000"],[1,"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001110000000000000000000111110000000000000001111111110000000000000001111111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000000000111110000000000000"],[2,"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111000000000000000111111111110000000000001111000011111000000000011110000001111100000000111110000000111100000000111111000000111100000000111111000000111110000000011111000000111100000000011110000001111100000000000000000001111100000000000000000001111100000000000000000011111000000000000000000111110000000000000000001111100000000000000000011111000000000000000000111110000000000000000001111100000000000000000011110000000000000000000111100000000110000000"],[6,"000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111100000000000000011111111111000000000000111100001111100000000001111000001111100000000001111000001111100000000011110000001111100000000011110000000111000000000111100000000000000000000111100000000000000000000111100000000000000000000111100111111110000000000111111111111111000000000111111000001111100000000111110000000111100000000111100000000111100000000111100000000111110000000111100000000111110000000111100000000111110000000111100000000111110000000"]];               // [cifra, "010..."]
+const SHAPES = DIGITS.map(([v, s]) => [v, Uint8Array.from(s, Number)]);
+// luminozitatea ramane corecta si dupa compresia video a culorilor
+function frameAt(img, x, y) {
+  const d = img.data; let p = (y * img.width + x) * 4;
+  for (let i = 0; i < 5; i++, p += 4)
+    if (Math.abs(.299 * d[p] + .587 * d[p + 1] + .114 * d[p + 2] - FRAME_Y[i]) > FRAME_TOL[i]) return false;
+  return true;
+}
+function rowHit(img, x, y) { for (let k = 0; k < 5; k++) if (!frameAt(img, x + k * PITCH, y)) return false; return true; }
+function locate(img) {
+  for (let y = 25; y < img.height; y += 25)       // ramele au 54 de randuri, deci e destul sa caute din 25 in 25
+    for (let x = 0; x + REGION_W <= img.width; x++)
+      if (rowHit(img, x, y)) {
+        let a = y, b = y;
+        while (a > 0 && rowHit(img, x, a - 1)) a--;
+        while (b + 1 < img.height && rowHit(img, x, b + 1)) b++;
+        if (b - a + 1 === FRAME_ROWS && a >= FRAME_FIRST) return { x, y: a - FRAME_FIRST };
+      }
+  return null;
+}
+function aligned(img) {
+  let ok = 0;
+  for (let k = 0; k < 5; k++) {
+    let good = true;
+    for (let y = 0; y < CARD_H && good; y++) good = frameAt(img, k * PITCH, y) === (y >= FRAME_FIRST);
+    ok += good;
+  }
+  return ok >= 3;
+}
+const median = a => a.sort((x, y) => x - y)[a.length >> 1];
+/* -1 = loc gol, null = nu se vede bine, altfel numarul cartii */
+function readCard(img, k) {
+  const d = img.data, x0 = CARD_X + k * PITCH, dark = new Uint8Array(CARD_W * CARD_H), R = [], G = [], B = [];
+  for (let y = 0; y < CARD_H; y++) for (let x = 0; x < CARD_W; x++) {
+    const p = (y * img.width + x0 + x) * 4, r = d[p], g = d[p + 1], b = d[p + 2], hi = Math.max(r, g, b);
+    dark[y * CARD_W + x] = hi < 90;
+    if (hi > 100 && hi - Math.min(r, g, b) > hi * .5) { R.push(r); G.push(g); B.push(b); }
+  }
+  const share = R.length / dark.length;
+  if (share < .15) return -1;
+  if (share < .4) return null;
+  const r = median(R), g = median(G), b = median(B);
+  const color = b > r && b > g ? 2 : r > b && g < r * .5 ? 0 : r >= g * .95 && g > b * 1.8 ? 1 : null;
+  if (color === null) return null;
+  let best = 1e9, value = 0;
+  for (const [v, s] of SHAPES) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    let n = 0;
+    for (let y = 0; y < DIGIT_ROWS && n < best; y++) for (let x = 0; x < DIGIT_COLS; x++)
+      n += dark[(4 + dy + y) * CARD_W + 12 + dx + x] ^ s[y * DIGIT_COLS + x];
+    if (n < best) { best = n; value = v; }
+  }
+  return best <= MAX_DIFF ? color * 8 + value - 1 : null;
+}
+
+/* ---------- partida ---------- */
+let S = { hand: 0, seen: 0, gone: 0, base: 0 }, past = [], shown = "", job = 0;
+const $ = id => document.getElementById(id);
+const score = () => { const i = bestCombo(S.gone); return S.base + (i >= 0 ? PTS[i] : 0); };
+const remember = () => { past.push({ ...S }); if (past.length > 200) past.shift(); };
+const empty = () => ({ hand: 0, seen: 0, gone: 0, base: 0 });
+function setHand(hand) {
+  remember();
+  const old = S.seen & ~S.hand & ~S.gone;
+  if (bits(hand & old) >= 2) S = empty();          // carti iesite demult au reaparut = partida noua
+  S.gone = (S.gone | S.hand) & ~hand;
+  if (hand & ~S.seen) { S.base = score(); S.gone = 0; }
+  S.hand = hand; S.seen |= hand;
+}
+function clickCard(c) {
+  const b = 1 << c;
+  if (S.hand & b) setHand(S.hand & ~b);
+  else if (S.seen & b) { remember(); S.seen &= ~b; S.gone &= ~b; }
+  else if (stream) { remember(); S.seen |= b; }
+  else if (bits(S.hand) >= 5) { say("Ai deja 5 cărți în mână", "Apasă întâi pe cartea care a ieșit."); return; }
+  else setHand(S.hand | b);
+  render();
+}
+function say(title, detail) { job++; shown = ""; $("advice").textContent = title; $("detail").textContent = detail; }
+function moveText(m) {
+  const names = cardsOf(m.mask).sort((a, b) => a % 8 - b % 8).map(c => `${c % 8 + 1} ${COLOR_NAMES[c >> 3]}`).join(", ");
+  return m.combo ? `Combină ${names} (+${m.points})` : `Aruncă ${names}`;
+}
+function render() {
+  document.querySelectorAll(".card").forEach((el, c) => {
+    const st = S.hand >> c & 1 ? "hand" : S.seen >> c & 1 ? "out" : "deck";
+    el.className = "card " + st;
+    el.setAttribute("aria-label", `${c % 8 + 1} ${COLOR_NAMES[c >> 3]}, ${{ hand: "în mână", out: "ieșită", deck: "în pachet" }[st]}`);
+  });
+  const pts = score(), deck = FULL & ~S.seen, key = [S.hand, deck, pts].join();
+  $("score").textContent = "Scor: " + pts;
+  $("read").textContent = stream ? "Oprește citirea" : "Citește ecranul";
+  if (key === shown) return;
+  const n = bits(S.hand), d = bits(deck);
+  if (n < Math.min(5, n + d)) {
+    say("Trage cărți", `Ai ${n} în mână și ${d} în pachet. ` + (stream ? "Dacă ai început o combinație, termin-o întâi." : "Apasă mai jos pe cărțile pe care le tragi."));
+    shown = key; return;
+  }
+  say("Calculez…", ""); shown = key;
+  const mine = job;
+  setTimeout(() => {
+    if (mine !== job) return;
+    const m = advise(S.hand, deck, pts)[0];
+    if (!m) { $("advice").textContent = "Gata, nu mai ai combinații"; $("detail").textContent = `Scor final: ${pts}. Apasă „Sfârșit” în joc, apoi „Joc nou” aici.`; return; }
+    const pc = x => Math.round(x * 100) + "%";
+    $("advice").textContent = moveText(m);
+    $("detail").textContent = (m.combo ? "Clic stânga pe fiecare dintre ele în joc." : "Clic dreapta pe ea în joc, apoi trage alta.")
+      + `\nEstimare prudentă: ~${Math.round(m.final)} puncte · argint sau aur ${pc(m.silver)} · aur ${pc(m.gold)}`;
+  }, 20);
+}
+
+/* ---------- captura ferestrei ---------- */
+let stream = null, box = null, prev = null, unread = 0, lost = 0;
+const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+function processFrame(source, w, h) {
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; box = null; }
+  ctx.drawImage(source, 0, 0, w, h);
+  if (!box) {
+    box = locate(ctx.getImageData(0, 0, w, h)); prev = null;
+    if (!box) { if (++lost >= 4) say("Nu văd fereastra Okey", "Deschide Okey în joc. Dacă ai ales alt ecran, oprește citirea și alege fereastra Metin2."); return; }
+  }
+  lost = 0;
+  const img = ctx.getImageData(box.x, box.y, REGION_W, CARD_H);
+  if (!aligned(img)) { box = null; return; }
+  const before = prev; prev = img;
+  if (!before) return;
+  let diff = 0;
+  for (let i = 0; i < img.data.length; i++) diff += Math.abs(img.data[i] - before.data[i]);
+  if (diff / img.data.length > 3) return;           // animatie in curs
+  const cards = [0, 1, 2, 3, 4].map(k => readCard(img, k)), held = cards.filter(c => c !== -1);
+  if (held.includes(null) || new Set(held).size !== held.length) {
+    if (++unread >= 8) say("Nu văd bine o carte", "Mută mouse-ul de pe cărți. Dacă nu ajută, oprește citirea și apasă tu pe cărți.");
+    return;
+  }
+  unread = 0;
+  const hand = held.reduce((m, c) => m | 1 << c, 0);
+  if (!hand && S.seen) { remember(); S = empty(); }
+  else if (hand !== S.hand) setHand(hand);
+  render();
+}
+function stopReading() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = box = prev = null; shown = ""; render();
+}
+async function startReading() {
+  if (!navigator.mediaDevices?.getDisplayMedia) { say("Browserul nu poate citi ecranul", "Folosește Chrome sau Edge pe calculator, ori apasă tu pe cărți."); return; }
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 10 }, audio: false }); }
+  catch { say("Nu ai ales nicio fereastră", "Apasă din nou „Citește ecranul” sau apasă tu pe cărți."); return; }
+  stream.getVideoTracks()[0].addEventListener("ended", stopReading);
+  $("video").srcObject = stream;
+  await $("video").play();
+  shown = ""; render();
+}
+/* O captura lipita sau incarcata: PNG la marimea originala. */
+async function readPhoto(blob) {
+  if (stream) stopReading();
+  let bmp;
+  try { bmp = await createImageBitmap(blob); } catch { say("Nu pot deschide poza", "Încearcă o captură făcută cu Win+Shift+S."); return; }
+  const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+  const x = c.getContext("2d"); x.drawImage(bmp, 0, 0);
+  const at = locate(x.getImageData(0, 0, c.width, c.height));
+  if (!at) { say("Nu găsesc cărțile în poză", "Decupează toată fereastra Okey, fără să o micșorezi. Pozele făcute cu telefonul nu merg."); return; }
+  const img = x.getImageData(at.x, at.y, REGION_W, CARD_H);
+  const held = [0, 1, 2, 3, 4].map(k => readCard(img, k)).filter(v => v !== -1);
+  if (held.includes(null) || new Set(held).size !== held.length) { say("Nu văd bine o carte", "Mută mouse-ul de pe cărți și fă altă poză."); return; }
+  const hand = held.reduce((m, v) => m | 1 << v, 0);
+  if (!hand && S.seen) { remember(); S = empty(); }
+  else if (hand !== S.hand) setHand(hand);
+  shown = ""; render();
+}
+document.addEventListener("paste", e => {
+  const item = [...e.clipboardData.items].find(i => i.type.startsWith("image/"));
+  if (item) { e.preventDefault(); readPhoto(item.getAsFile()); }
+  else say("Nu ai copiat o poză", "Apasă Win+Shift+S, decupează fereastra Okey, apoi Ctrl+V aici.");
+});
+$("photo").onclick = () => $("file").click();
+$("file").onchange = e => { if (e.target.files[0]) readPhoto(e.target.files[0]); e.target.value = ""; };
+setInterval(() => { const v = $("video"); if (stream && v.videoWidth) processFrame(v, v.videoWidth, v.videoHeight); }, 250);
+
+for (let r = 0; r < 3; r++) {
+  const row = document.createElement("div"); row.className = "row";
+  for (let v = 0; v < 8; v++) {
+    const b = document.createElement("button"), c = r * 8 + v;
+    b.textContent = v + 1; b.dataset.c = r;
+    b.style.setProperty("--c", `var(--${"rga"[r]})`); b.style.setProperty("--ink", ["#a32620", "#7a5900", "#1f5aa3"][r]);
+    b.className = "card"; b.onclick = () => clickCard(c); row.append(b);
+  }
+  $("cards").append(row);
+}
+$("new").onclick = () => { remember(); S = empty(); prev = null; render(); };
+$("undo").onclick = () => { if (past.length) { S = past.pop(); render(); } };
+$("read").onclick = () => stream ? stopReading() : startReading();
+$("plus").onclick = () => { S.base += 10; render(); };
+$("minus").onclick = () => { S.base = Math.max(0, S.base - 10); render(); };
+render();
+</script>
+</body>
+</html>
