@@ -340,18 +340,25 @@ function readCard(img, k) {
 }
 
 /* ---------- partida ---------- */
-let S = { hand: 0, seen: 0, gone: 0, base: 0 }, past = [], shown = "", job = 0;
+const NONE = [-1, -1, -1, -1, -1];           // locurile din mana, de la stanga la dreapta, ca in joc
+let S = { hand: 0, seen: 0, gone: 0, base: 0, slots: NONE }, past = [], shown = "", job = 0;
 const $ = id => document.getElementById(id);
 const score = () => { const i = bestCombo(S.gone); return S.base + (i >= 0 ? PTS[i] : 0); };
 const remember = () => { past.push({ ...S }); if (past.length > 200) past.shift(); };
-const empty = () => ({ hand: 0, seen: 0, gone: 0, base: 0 });
-function setHand(hand) {
+const empty = () => ({ hand: 0, seen: 0, gone: 0, base: 0, slots: NONE });
+/* Cartile raman pe locul lor; una noua intra pe primul loc liber. */
+function place(slots, hand) {
+  const r = slots.map(c => c >= 0 && hand >> c & 1 ? c : -1);
+  for (const c of cardsOf(hand)) if (!r.includes(c)) r[r.indexOf(-1)] = c;
+  return r;
+}
+function setHand(hand, slots) {
   remember();
   const old = S.seen & ~S.hand & ~S.gone;
   if (bits(hand & old) >= 2) S = empty();          // carti iesite demult au reaparut = partida noua
   S.gone = (S.gone | S.hand) & ~hand;
   if (hand & ~S.seen) { S.base = score(); S.gone = 0; }
-  S.hand = hand; S.seen |= hand;
+  S.hand = hand; S.seen |= hand; S.slots = slots || place(S.slots, hand);
 }
 function clickCard(c) {
   const b = 1 << c;
@@ -393,16 +400,17 @@ function show(title, detail, tip = null) {
   };
   paint();
 }
-/* Cele 5 carti din mana: cele de jucat sunt scoase in fata, cele deja jucate au bifa. */
+/* Cele 5 locuri din mana, ca in joc: cartile de jucat sunt marcate, iar locul celor jucate are bifa pana vine alta carte. */
 function paintHand(tip) {
-  const cards = cardsOf(tip ? tip.hand : S.hand).sort((a, b) => a % 8 - b % 8 || a - b);
-  $("hand").replaceChildren(...[0, 1, 2, 3, 4].map(k => {
-    const c = cards[k], el = document.createElement(c === undefined ? "div" : "button");
+  $("hand").replaceChildren(...S.slots.map((now, k) => {
+    const was = tip ? tip.slots[k] : -1, c = now >= 0 ? now : was >= 0 && !(S.hand >> was & 1) ? was : -1;
+    const el = document.createElement(c < 0 ? "div" : "button");
     el.className = "slot";
-    if (c === undefined) { el.className += " free"; return el; }
+    if (c < 0) { el.className += " free"; return el; }
     const held = S.hand >> c & 1;
     el.textContent = c % 8 + 1; el.dataset.c = c >> 3; el.style.setProperty("--c", `var(--${"rga"[c >> 3]})`);
-    if (tip) el.className += !held ? " gone" : tip.m.mask >> c & 1 ? " play" : " keep";
+    if (!held) el.className += " gone";
+    else if (tip && tip.hand >> c & 1) el.className += tip.m.mask >> c & 1 ? " play" : " keep";
     el.setAttribute("aria-label", `${cardName(c)}, ${tr(held ? "hand" : "out")}`);
     el.onclick = () => { if (S.hand >> c & 1) clickCard(c); };
     return el;
@@ -463,7 +471,7 @@ function render() {
   const done = ({ move: m, combo }) => {
     if (mine !== job) return;
     if (!m) { last = null; show(() => tr("done"), () => tr("doneD", pts)); return; }
-    const tip = last = { hand: S.hand, m };
+    const tip = last = { hand: S.hand, slots: S.slots, m };
     show(() => moveText(m), () => tr(m.combo ? "left" : "right") + (combo ? "\n" + whyWait(m, combo) : ""), tip);
   };
   setTimeout(() => {
@@ -504,7 +512,8 @@ function processFrame(source, w, h) {
   unread = 0;
   const hand = held.reduce((m, c) => m | 1 << c, 0);
   if (!hand && S.seen) { remember(); S = empty(); }
-  else if (hand !== S.hand) setHand(hand);
+  else if (hand !== S.hand) setHand(hand, cards);
+  else if (cards.some((c, k) => c !== S.slots[k])) { S.slots = cards; paint(); }
   render();
 }
 function stopReading() {
@@ -530,11 +539,12 @@ async function readPhoto(blob) {
   const at = locate(x.getImageData(0, 0, c.width, c.height));
   if (!at) { say("noFind", "noFindD"); return; }
   const img = x.getImageData(at.x, at.y, REGION_W, CARD_H);
-  const held = [0, 1, 2, 3, 4].map(k => readCard(img, k)).filter(v => v !== -1);
+  const cards = [0, 1, 2, 3, 4].map(k => readCard(img, k)), held = cards.filter(v => v !== -1);
   if (held.includes(null) || new Set(held).size !== held.length) { say("bad", "badP"); return; }
   const hand = held.reduce((m, v) => m | 1 << v, 0);
   if (!hand && S.seen) { remember(); S = empty(); }
-  else if (hand !== S.hand) setHand(hand);
+  else if (hand !== S.hand) setHand(hand, cards);
+  else S.slots = cards;
   shown = ""; render();
 }
 document.addEventListener("paste", e => {
