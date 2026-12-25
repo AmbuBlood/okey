@@ -69,73 +69,94 @@ COMBOS.sort((x, y) => y[1] - x[1]);
 const N = COMBOS.length, MASK = Int32Array.from(COMBOS, c => c[0]), PTS = COMBOS.map(c => c[1]);
 const WEIGHT = PTS.map(s => { const w = (s / 100) ** 4; return [0, w * .2, w * .7, w]; });
 const potential = new Float64Array(24);
+/* Combinatiile inca posibile: lista de pornire (LIVE) si cea micsorata pe parcursul unei partide simulate (LEFT). */
+const LIVE = new Int16Array(N), LEFT = new Int16Array(N);
+let live = 0;
 
-function worstCard(hand, deck) {
-  const alive = hand | deck;
-  potential.fill(0);
-  for (let i = 0; i < N; i++) {
-    const m = MASK[i]; let held = m & hand;
-    if (held && (m & alive) === m) {
-      const w = WEIGHT[i][bits(held)];
-      while (held) { const b = held & -held; potential[31 - Math.clz32(b)] += w; held ^= b; }
-    }
-  }
-  let best = -1;
-  for (let h = hand; h; h &= h - 1) { const c = 31 - Math.clz32(h & -h); if (best < 0 || potential[c] < potential[best]) best = c; }
-  return 1 << best;
-}
 function bestCombo(hand) { for (let i = 0; i < N; i++) if ((MASK[i] & hand) === MASK[i]) return i; return -1; }
+/* Joaca rapid pana la capat, dupa reguli simple. */
 function rollout(hand, deck, order) {
-  let total = 0, pos = 0;
+  let total = 0, pos = 0, n = bits(hand), list = LIVE, len = live;
   for (;;) {
-    while (pos < order.length && bits(hand) < 5) { const b = 1 << order[pos++]; hand |= b; deck &= ~b; }
-    const i = bestCombo(hand);
-    if (i >= 0 && (PTS[i] >= 50 || !deck)) { hand &= ~MASK[i]; total += PTS[i]; }
-    else if (!deck) return total;
-    else hand &= ~worstCard(hand, deck);
+    while (pos < order.length && n < 5) { const b = 1 << order[pos++]; hand |= b; deck &= ~b; n++; }
+    let i = 0;
+    while (i < len && MASK[list[i]] & ~hand) i++;
+    if (i < len) {
+      const c = list[i];
+      if (PTS[c] >= 50 || !deck) { hand &= ~MASK[c]; total += PTS[c]; n -= 3; continue; }
+    } else if (!deck) return total;
+    const dead = ~(hand | deck);
+    let kept = 0, worst = -1;
+    potential.fill(0);
+    for (let x = 0; x < len; x++) {
+      const c = list[x], m = MASK[c];
+      if (m & dead) continue;
+      LEFT[kept++] = c;
+      let held = m & hand;
+      if (held) { const w = WEIGHT[c][bits(held)]; for (; held; held &= held - 1) potential[31 - Math.clz32(held & -held)] += w; }
+    }
+    list = LEFT; len = kept;
+    for (let h = hand; h; h &= h - 1) { const c = 31 - Math.clz32(h & -h); if (worst < 0 || potential[c] < potential[worst]) worst = c; }
+    hand &= ~(1 << worst); n--;
   }
 }
-/* Mutarile posibile, cea mai buna prima. Conteaza mai ales pragurile cuferelor. */
-function advise(hand, deck, score, sims = 1500) {
-  const acts = COMBOS.filter(([m]) => (m & hand) === m).map(([m, s]) => ({ combo: true, mask: m, points: s }));
-  if (deck) for (const c of cardsOf(hand)) acts.push({ combo: false, mask: 1 << c, points: 0 });
-  for (const a of acts) a.value = a.final = a.silver = a.gold = 0;
-  const order = cardsOf(deck), rounds = deck ? sims : 1;
-  for (let r = 0; r < rounds; r++) {
-    for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
-    for (const a of acts) {
-      const t = score + a.points + rollout(hand & ~a.mask, deck, order);
-      a.final += t / rounds; a.silver += (t >= SILVER) / rounds; a.gold += (t >= GOLD) / rounds;
-    }
-  }
-  for (const a of acts) a.value = a.final / 1000 + a.silver + a.gold;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0, x = a[i]; a[i] = a[j]; a[j] = x; } };
+/* Aduna rezultatele a `rounds` partide; conteaza mai ales pragurile cuferelor. */
+function rate(acts, rounds) {
+  for (const a of acts) { a.final /= rounds; a.silver /= rounds; a.gold /= rounds; a.value = a.final / 1000 + a.silver + a.gold; }
   return acts.sort((x, y) => y.value - x.value);
 }
-/* Gandeste mai adanc: joaca pana la capat cele mai bune mutari, alegand la fiecare pas cu advise(). */
-function think(hand, deck, score, rounds = 250, ms = 1500) {
-  const acts = advise(hand, deck, score, 600), start = Date.now();
-  const best = acts.find(a => a.combo);
-  const top = acts.filter((a, i) => a === best || i < 4 && acts[0].value - a.value < .15);
-  if (deck && top.length > 1) {
-    const order = cardsOf(deck);
-    let r = 0;
-    for (const a of top) a.final = a.silver = a.gold = 0;
-    for (; r < rounds && (r < 40 || Date.now() - start < ms); r++) {
-      for (let i = order.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
-      for (const a of top) {
-        let h = hand & ~a.mask, d = deck, pos = 0, t = score + a.points;
-        for (;;) {
-          while (pos < order.length && bits(h) < 5) { const b = 1 << order[pos++]; h |= b; d &= ~b; }
-          const m = advise(h, d, t, 12)[0];
-          if (!m) break;
-          h &= ~m.mask; t += m.points;
-        }
-        a.final += t; a.silver += t >= SILVER; a.gold += t >= GOLD;
-      }
-    }
-    for (const a of top) { a.final /= r; a.silver /= r; a.gold /= r; a.value = a.final / 1000 + a.silver + a.gold; }
+/* Mutarile posibile, cea mai buna prima. */
+function advise(hand, deck, score, sims) {
+  const acts = [], dead = ~(hand | deck);
+  live = 0;
+  for (let i = 0; i < N; i++) {
+    if (MASK[i] & dead) continue;
+    LIVE[live++] = i;
+    if (!(MASK[i] & ~hand)) acts.push({ combo: true, mask: MASK[i], points: PTS[i], final: 0, silver: 0, gold: 0 });
   }
-  top.sort((x, y) => y.value - x.value);
+  if (deck) for (const c of cardsOf(hand)) acts.push({ combo: false, mask: 1 << c, points: 0, final: 0, silver: 0, gold: 0 });
+  const order = cardsOf(deck), rounds = deck ? sims : 1;
+  for (let r = 0; r < rounds; r++) {
+    shuffle(order);
+    for (const a of acts) {
+      const t = score + a.points + rollout(hand & ~a.mask, deck, order);
+      a.final += t; a.silver += t >= SILVER; a.gold += t >= GOLD;
+    }
+  }
+  return rate(acts, rounds);
+}
+/* Mutarile care merita studiate mai adanc. */
+function candidates(hand, deck, score) {
+  const acts = advise(hand, deck, score, 600), best = acts.find(a => a.combo);
+  return acts.filter((a, i) => a === best || i < 4 && acts[0].value - a.value < .15);
+}
+/* Joaca partide pana la capat, alegand la fiecare pas cu advise(). Intoarce sume; poate rula in mai multi Workeri. */
+function deepen(hand, deck, score, top, rounds, ms) {
+  const sums = top.map(() => [0, 0, 0]), order = cardsOf(deck), start = Date.now();
+  let r = 0;
+  for (; r < rounds && (r < 10 || Date.now() - start < ms); r++) {
+    shuffle(order);
+    top.forEach((a, k) => {
+      let h = hand & ~a.mask, d = deck, pos = 0, t = score + a.points;
+      for (;;) {
+        while (pos < order.length && bits(h) < 5) { const b = 1 << order[pos++]; h |= b; d &= ~b; }
+        const m = advise(h, d, t, 12)[0];
+        if (!m) break;
+        h &= ~m.mask; t += m.points;
+      }
+      sums[k][0] += t; sums[k][1] += t >= SILVER; sums[k][2] += t >= GOLD;
+    });
+  }
+  return { r, sums };
+}
+/* Alege mutarea din rezultatele adunate de la toti Workerii. */
+function decide(top, parts) {
+  const total = parts.reduce((s, p) => s + p.r, 0);
+  if (total) {
+    top.forEach((a, k) => [a.final, a.silver, a.gold] = [0, 1, 2].map(x => parts.reduce((s, p) => s + p.sums[k][x], 0)));
+    rate(top, total);
+  }
   const combo = top.find(a => a.combo);
   // la diferente prea mici ca sa conteze, combinatia sigura are prioritate
   if (combo && top[0].value - combo.value < (combo.points >= 70 ? .03 : .01)) return { move: combo };
@@ -304,12 +325,18 @@ function clickCard(c) {
   else setHand(S.hand | b);
   render();
 }
-/* Calculul ruleaza separat, ca pagina sa nu se blocheze. */
-let brain = null;
+/* Calculul greu se imparte la cativa Workeri: e mai rapid si pagina nu se blocheaza. */
+const ROUNDS = 240;
+let brains = [];
 try {
-  brain = new Worker(URL.createObjectURL(new Blob([$("brain").textContent, "onmessage = ({ data: [id, ...a] }) => postMessage([id, think(...a)]);"], { type: "text/javascript" })));
-  brain.onerror = () => { brain = null; shown = ""; render(); };
-} catch { /* fara Worker: calcul mai scurt, in pagina */ }
+  const url = URL.createObjectURL(new Blob([$("brain").textContent, "onmessage = ({ data: [id, ...a] }) => postMessage([id, deepen(...a)]);"], { type: "text/javascript" }));
+  const count = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
+  for (let i = 0; i < count; i++) {
+    const w = new Worker(url);
+    w.onerror = () => { brains = []; shown = ""; render(); };
+    brains.push(w);
+  }
+} catch { brains = []; /* fara Workeri: calcul mai scurt, in pagina */ }
 let paint = () => {};
 function show(title, detail) { paint = () => { $("advice").textContent = title(); $("detail").textContent = detail(); }; paint(); }
 function say(title, detail) { job++; shown = ""; show(() => tr(title), () => detail ? tr(detail) : ""); }
@@ -362,8 +389,16 @@ function render() {
     const pc = x => Math.round(x * 100);
     show(() => moveText(m), () => tr(m.combo ? "left" : "right") + "\n" + (combo ? whyWait(m, combo) : tr("est", Math.round(m.final), pc(m.silver), pc(m.gold))));
   };
-  if (brain) { brain.onmessage = ({ data: [id, r] }) => { if (id === mine) done(r); }; brain.postMessage([mine, S.hand, deck, pts]); }
-  else setTimeout(() => { if (mine === job) done(think(S.hand, deck, pts, 60, 400)); }, 20);
+  setTimeout(() => {
+    if (mine !== job) return;
+    const hand = S.hand, top = candidates(hand, deck, pts), parts = [];
+    if (!deck || top.length < 2) { done(decide(top, [])); return; }
+    if (!brains.length) { done(decide(top, [deepen(hand, deck, pts, top, 60, 400)])); return; }
+    for (const w of brains) {
+      w.onmessage = ({ data: [id, part] }) => { if (id === mine && parts.push(part) === brains.length) done(decide(top, parts)); };
+      w.postMessage([mine, hand, deck, pts, top, Math.ceil(ROUNDS / brains.length), 1000]);
+    }
+  }, 20);
 }
 
 /* ---------- captura ferestrei ---------- */
