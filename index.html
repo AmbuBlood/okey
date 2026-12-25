@@ -20,6 +20,7 @@
   .slot { position:relative; height:76px; padding:0; border:0; border-radius:8px; font-size:30px; font-weight:700; color:#fff; background:var(--c); }
   .slot[data-c="1"] { color:#231a00; }
   .slot.free { background:none; border:2px dashed #4a505c; }
+  .slot.ask { border:3px solid #ffc27a; color:#ffc27a; display:grid; place-items:center; }
   .slot.keep { opacity:.4; } .slot.keep:hover { opacity:.7; }
   .slot.play { outline:3px solid #fff; outline-offset:3px; }
   .slot.gone { background:#3a404b; color:#a5abb5; }
@@ -242,6 +243,7 @@ ro: { name: "Română", title: "Asistent Okey", colors: ["roșu", "galben", "alb
   full: "Ai deja 5 cărți în mână", fullD: "Apasă întâi pe cartea care a ieșit.", draw: "Trage cărți", drawD: "În mână: {0} · În pachet: {1}.", drawAuto: "Dacă ai început o combinație, termin-o întâi.", drawMan: "Apasă mai jos pe cărțile pe care le tragi.",
   calc: "Calculez…", done: "Gata, nu mai ai combinații", doneD: "Scor final: {0}. Apasă „Sfârșit” în joc, apoi „Joc nou” aici.", discard: "Aruncă {0}", combine: "Combină {0} (+{1})", left: "Clic stânga pe fiecare dintre ele în joc.", right: "Clic dreapta pe ea în joc, apoi trage alta.",
   uAsk: "Alege un user", uInfo: "Fără parolă. Statisticile se salvează doar în acest browser și rămân după ce îl închizi.", uName: "User", uGo: "Începe", uStats: "Statistici: {0}", uGames: "Partide", uAvg: "Medie", uBest: "Cel mai bun", uBronze: "Bronz", uSilver: "Argint", uGold: "Aur", uLast: "Ultimele partide", uSwitch: "Schimbă userul", uWipe: "Șterge statisticile", uSure: "Sigur? Apasă din nou", uNone: "Încă nicio partidă terminată. Se salvează singură când o termini.",
+  which: "Ce carte e pe locul cu „?”", whichD: "Pe restul le-am citit. Apasă mai jos pe cartea care lipsește.",
   did: "Am făcut mutarea", rest: "Apasă și pe celelalte cărți marcate.", step: "Gata mutarea! Acum trage cărți ({0}) și apasă mai jos pe fiecare carte trasă.", stepA: "Gata mutarea! Acum trage cărți ({0}).", silver: "Argint sau aur", gold: "Aur", points: "Puncte la final",
   wait: "Ai {0} (+{1}), dar e mai bine să aștepți.", waitS: "Șanse de argint sau aur: {0} dacă aștepți, {1} dacă combini acum.", waitG: "Șanse de aur: {0} dacă aștepți, {1} dacă combini acum.", waitP: "Puncte la final: ~{0} dacă aștepți, ~{1} dacă combini acum.",
   noWin: "Nu văd fereastra Okey", noWinD: "Deschide Okey în joc și ia mouse-ul de pe cărți. Nu minimiza jocul. Dacă ai ales altă fereastră, oprește citirea și alege Metin2.", bad: "Nu văd bine o carte", badD: "Mută mouse-ul de pe cărți. Dacă nu ajută, oprește citirea și apasă tu pe cărți.", badP: "Mută mouse-ul de pe cărți și fă altă poză.",
@@ -254,6 +256,7 @@ en: { name: "English", title: "Okey Assistant", colors: ["red", "yellow", "blue"
   full: "You already have 5 cards in hand", fullD: "First click the card that left your hand.", draw: "Draw cards", drawD: "In hand: {0} · In deck: {1}.", drawAuto: "If you started a combination, finish it first.", drawMan: "Click the cards you draw below.",
   calc: "Calculating…", done: "Done, no combinations left", doneD: "Final score: {0}. Click “End” in the game, then “New game” here.", discard: "Discard {0}", combine: "Combine {0} (+{1})", left: "Left-click each of them in the game.", right: "Right-click it in the game, then draw another.",
   uAsk: "Choose a username", uInfo: "No password. Statistics are saved only in this browser and stay after you close it.", uName: "Username", uGo: "Start", uStats: "Statistics: {0}", uGames: "Games", uAvg: "Average", uBest: "Best", uBronze: "Bronze", uSilver: "Silver", uGold: "Gold", uLast: "Latest games", uSwitch: "Switch user", uWipe: "Delete statistics", uSure: "Sure? Click again", uNone: "No finished games yet. A game is saved by itself when you finish it.",
+  which: "Which card is in the “?” place", whichD: "I read the others. Click the missing card below.",
   did: "I made this move", rest: "Click the other marked cards too.", step: "Move done! Now draw cards ({0}) and click each one below.", stepA: "Move done! Now draw cards ({0}).", silver: "Silver or gold", gold: "Gold", points: "Final points",
   wait: "You have {0} (+{1}), but waiting is better.", waitS: "Chance of silver or gold: {0} if you wait, {1} if you combine now.", waitG: "Chance of gold: {0} if you wait, {1} if you combine now.", waitP: "Final points: ~{0} if you wait, ~{1} if you combine now.",
   noWin: "I can't see the Okey window", noWinD: "Open Okey in the game and move the mouse off the cards. Don't minimize the game. If you chose another window, stop reading and choose Metin2.", bad: "I can't read one of the cards", badD: "Move the mouse off the cards. If that doesn't help, stop reading and click the cards yourself.", badP: "Move the mouse off the cards and take another screenshot.",
@@ -266,6 +269,7 @@ de: { name: "Deutsch", title: "Okey-Assistent", colors: ["Rot", "Gelb", "Blau"],
   full: "Du hast schon 5 Karten auf der Hand", fullD: "Klicke zuerst auf die Karte, die weg ist.", draw: "Karten ziehen", drawD: "Auf der Hand: {0} · Im Stapel: {1}.", drawAuto: "Wenn du eine Kombination begonnen hast, beende sie zuerst.", drawMan: "Klicke unten auf die Karten, die du ziehst.",
   calc: "Berechne…", done: "Fertig, keine Kombinationen mehr", doneD: "Endstand: {0}. Beende die Runde im Spiel und klicke dann hier auf „Neues Spiel“.", discard: "{0} abwerfen", combine: "{0} kombinieren (+{1})", left: "Klicke im Spiel mit links auf jede dieser Karten.", right: "Klicke im Spiel mit rechts darauf und ziehe eine neue Karte.",
   uAsk: "Wähle einen Benutzernamen", uInfo: "Ohne Passwort. Die Statistik wird nur in diesem Browser gespeichert und bleibt nach dem Schließen erhalten.", uName: "Benutzername", uGo: "Start", uStats: "Statistik: {0}", uGames: "Spiele", uAvg: "Durchschnitt", uBest: "Bestes", uBronze: "Bronze", uSilver: "Silber", uGold: "Gold", uLast: "Letzte Spiele", uSwitch: "Benutzer wechseln", uWipe: "Statistik löschen", uSure: "Sicher? Noch einmal klicken", uNone: "Noch kein beendetes Spiel. Es wird am Ende automatisch gespeichert.",
+  which: "Welche Karte liegt auf dem Platz mit „?“", whichD: "Die anderen habe ich gelesen. Klicke unten auf die fehlende Karte.",
   did: "Zug gemacht", rest: "Klicke auch auf die anderen markierten Karten.", step: "Zug fertig! Ziehe jetzt Karten ({0}) und klicke unten auf jede gezogene Karte.", stepA: "Zug fertig! Ziehe jetzt Karten ({0}).", silver: "Silber oder Gold", gold: "Gold", points: "Punkte am Ende",
   wait: "Du hast {0} (+{1}), aber Warten ist besser.", waitS: "Chance auf Silber oder Gold: {0} beim Warten, {1} beim Kombinieren.", waitG: "Chance auf Gold: {0} beim Warten, {1} beim Kombinieren.", waitP: "Punkte am Ende: ~{0} beim Warten, ~{1} beim Kombinieren.",
   noWin: "Ich sehe das Okey-Fenster nicht", noWinD: "Öffne Okey im Spiel und nimm die Maus von den Karten. Minimiere das Spiel nicht. Wenn du ein anderes Fenster gewählt hast, beende das Lesen und wähle Metin2.", bad: "Eine Karte ist nicht lesbar", badD: "Nimm die Maus von den Karten. Wenn das nicht hilft, beende das Lesen und klicke die Karten selbst an.", badP: "Nimm die Maus von den Karten und mach einen neuen Screenshot.",
@@ -278,6 +282,7 @@ tr: { name: "Türkçe", title: "Okey Asistanı", colors: ["kırmızı", "sarı",
   full: "Elinde zaten 5 kart var", fullD: "Önce elinden çıkan karta tıkla.", draw: "Kart çek", drawD: "Elde: {0} · Destede: {1}.", drawAuto: "Bir kombinasyona başladıysan önce onu bitir.", drawMan: "Aşağıda çektiğin kartlara tıkla.",
   calc: "Hesaplanıyor…", done: "Bitti, başka kombinasyon yok", doneD: "Son puan: {0}. Oyunda turu bitir, sonra burada “Yeni oyun”a tıkla.", discard: "At: {0}", combine: "Birleştir: {0} (+{1})", left: "Oyunda her birine sol tıkla.", right: "Oyunda ona sağ tıkla, sonra yeni kart çek.",
   uAsk: "Bir kullanıcı adı seç", uInfo: "Şifre yok. İstatistikler yalnızca bu tarayıcıda saklanır ve kapattıktan sonra da kalır.", uName: "Kullanıcı adı", uGo: "Başla", uStats: "İstatistikler: {0}", uGames: "Oyun", uAvg: "Ortalama", uBest: "En iyi", uBronze: "Bronz", uSilver: "Gümüş", uGold: "Altın", uLast: "Son oyunlar", uSwitch: "Kullanıcı değiştir", uWipe: "İstatistikleri sil", uSure: "Emin misin? Tekrar tıkla", uNone: "Henüz biten oyun yok. Oyun bitince kendiliğinden kaydedilir.",
+  which: "“?” yerindeki kart hangisi", whichD: "Diğerlerini okudum. Aşağıda eksik karta tıkla.",
   did: "Hamleyi yaptım", rest: "İşaretli diğer kartlara da tıkla.", step: "Hamle tamam! Şimdi kart çek ({0}) ve aşağıda çektiğin her karta tıkla.", stepA: "Hamle tamam! Şimdi kart çek ({0}).", silver: "Gümüş veya altın", gold: "Altın", points: "Oyun sonu puanı",
   wait: "Elinde {0} (+{1}) var, ama beklemek daha iyi.", waitS: "Gümüş veya altın şansı: beklersen {0}, şimdi birleştirirsen {1}.", waitG: "Altın şansı: beklersen {0}, şimdi birleştirirsen {1}.", waitP: "Oyun sonu puanı: beklersen ~{0}, şimdi birleştirirsen ~{1}.",
   noWin: "Okey penceresini göremiyorum", noWinD: "Oyunda Okey'i aç ve fareyi kartların üzerinden çek. Oyunu simge durumuna küçültme. Başka bir pencere seçtiysen okumayı durdur ve Metin2'yi seç.", bad: "Bir kartı okuyamıyorum", badD: "Fareyi kartların üzerinden çek. İşe yaramazsa okumayı durdur ve kartlara kendin tıkla.", badP: "Fareyi kartların üzerinden çek ve yeni bir görüntü al.",
@@ -290,6 +295,7 @@ pl: { name: "Polski", title: "Asystent Okey", colors: ["czerwona", "żółta", "
   full: "Masz już 5 kart w ręce", fullD: "Najpierw kliknij kartę, która wyszła z ręki.", draw: "Dobierz karty", drawD: "W ręce: {0} · W talii: {1}.", drawAuto: "Jeśli zacząłeś układać kombinację, najpierw ją dokończ.", drawMan: "Kliknij poniżej karty, które dobierasz.",
   calc: "Obliczam…", done: "Koniec, brak kombinacji", doneD: "Wynik końcowy: {0}. Zakończ rundę w grze, a potem kliknij tutaj „Nowa gra”.", discard: "Odrzuć: {0}", combine: "Połącz: {0} (+{1})", left: "Kliknij każdą z nich w grze lewym przyciskiem.", right: "Kliknij ją w grze prawym przyciskiem, potem dobierz kolejną.",
   uAsk: "Wybierz nazwę użytkownika", uInfo: "Bez hasła. Statystyki są zapisywane tylko w tej przeglądarce i zostają po jej zamknięciu.", uName: "Użytkownik", uGo: "Start", uStats: "Statystyki: {0}", uGames: "Gry", uAvg: "Średnia", uBest: "Najlepszy", uBronze: "Brąz", uSilver: "Srebro", uGold: "Złoto", uLast: "Ostatnie gry", uSwitch: "Zmień użytkownika", uWipe: "Usuń statystyki", uSure: "Na pewno? Kliknij ponownie", uNone: "Brak zakończonych gier. Gra zapisuje się sama po zakończeniu.",
+  which: "Jaka karta jest w miejscu z „?”", whichD: "Pozostałe odczytałem. Kliknij poniżej brakującą kartę.",
   did: "Ruch wykonany", rest: "Kliknij też pozostałe zaznaczone karty.", step: "Ruch gotowy! Teraz dobierz karty ({0}) i kliknij poniżej każdą dobraną.", stepA: "Ruch gotowy! Teraz dobierz karty ({0}).", silver: "Srebro lub złoto", gold: "Złoto", points: "Punkty na koniec",
   wait: "Masz {0} (+{1}), ale lepiej poczekać.", waitS: "Szansa na srebro lub złoto: {0}, jeśli poczekasz, {1}, jeśli połączysz teraz.", waitG: "Szansa na złoto: {0}, jeśli poczekasz, {1}, jeśli połączysz teraz.", waitP: "Punkty na koniec: ~{0}, jeśli poczekasz, ~{1}, jeśli połączysz teraz.",
   noWin: "Nie widzę okna Okey", noWinD: "Otwórz Okey w grze i zabierz mysz z kart. Nie minimalizuj gry. Jeśli wybrano inne okno, zatrzymaj czytanie i wybierz Metin2.", bad: "Nie mogę odczytać jednej karty", badD: "Zabierz mysz z kart. Jeśli to nie pomoże, zatrzymaj czytanie i klikaj karty samodzielnie.", badP: "Zabierz mysz z kart i zrób nowy zrzut.",
@@ -302,6 +308,7 @@ es: { name: "Español", title: "Asistente de Okey", colors: ["rojo", "amarillo",
   full: "Ya tienes 5 cartas en la mano", fullD: "Primero haz clic en la carta que ha salido.", draw: "Roba cartas", drawD: "En la mano: {0} · En el mazo: {1}.", drawAuto: "Si has empezado una combinación, termínala primero.", drawMan: "Haz clic abajo en las cartas que robas.",
   calc: "Calculando…", done: "Fin, no quedan combinaciones", doneD: "Puntuación final: {0}. Termina la ronda en el juego y haz clic aquí en «Nueva partida».", discard: "Descarta {0}", combine: "Combina {0} (+{1})", left: "Haz clic izquierdo en cada una en el juego.", right: "Haz clic derecho en ella en el juego y roba otra.",
   uAsk: "Elige un usuario", uInfo: "Sin contraseña. Las estadísticas se guardan solo en este navegador y siguen ahí al cerrarlo.", uName: "Usuario", uGo: "Empezar", uStats: "Estadísticas: {0}", uGames: "Partidas", uAvg: "Media", uBest: "Mejor", uBronze: "Bronce", uSilver: "Plata", uGold: "Oro", uLast: "Últimas partidas", uSwitch: "Cambiar usuario", uWipe: "Borrar estadísticas", uSure: "¿Seguro? Haz clic otra vez", uNone: "Aún no hay partidas terminadas. Se guardan solas al terminar.",
+  which: "Qué carta está en el lugar con «?»", whichD: "Las demás ya las leí. Haz clic abajo en la carta que falta.",
   did: "Jugada hecha", rest: "Haz clic también en las otras cartas marcadas.", step: "¡Jugada hecha! Ahora roba cartas ({0}) y haz clic abajo en cada una.", stepA: "¡Jugada hecha! Ahora roba cartas ({0}).", silver: "Plata u oro", gold: "Oro", points: "Puntos al final",
   wait: "Tienes {0} (+{1}), pero es mejor esperar.", waitS: "Probabilidad de plata u oro: {0} si esperas, {1} si combinas ahora.", waitG: "Probabilidad de oro: {0} si esperas, {1} si combinas ahora.", waitP: "Puntos al final: ~{0} si esperas, ~{1} si combinas ahora.",
   noWin: "No veo la ventana de Okey", noWinD: "Abre Okey en el juego y aparta el ratón de las cartas. No minimices el juego. Si elegiste otra ventana, detén la lectura y elige Metin2.", bad: "No puedo leer una carta", badD: "Aparta el ratón de las cartas. Si no ayuda, detén la lectura y haz clic tú en las cartas.", badP: "Aparta el ratón de las cartas y haz otra captura.",
@@ -314,6 +321,7 @@ it: { name: "Italiano", title: "Assistente Okey", colors: ["rosso", "giallo", "b
   full: "Hai già 5 carte in mano", fullD: "Prima clicca sulla carta che è uscita.", draw: "Pesca carte", drawD: "In mano: {0} · Nel mazzo: {1}.", drawAuto: "Se hai iniziato una combinazione, prima completala.", drawMan: "Clicca qui sotto sulle carte che peschi.",
   calc: "Calcolo…", done: "Finito, nessuna combinazione rimasta", doneD: "Punteggio finale: {0}. Termina la partita nel gioco, poi clicca qui su “Nuova partita”.", discard: "Scarta {0}", combine: "Combina {0} (+{1})", left: "Clicca con il tasto sinistro su ognuna nel gioco.", right: "Clicca con il tasto destro nel gioco, poi pesca un'altra carta.",
   uAsk: "Scegli un nome utente", uInfo: "Senza password. Le statistiche vengono salvate solo in questo browser e restano dopo la chiusura.", uName: "Utente", uGo: "Inizia", uStats: "Statistiche: {0}", uGames: "Partite", uAvg: "Media", uBest: "Migliore", uBronze: "Bronzo", uSilver: "Argento", uGold: "Oro", uLast: "Ultime partite", uSwitch: "Cambia utente", uWipe: "Elimina statistiche", uSure: "Sicuro? Clicca di nuovo", uNone: "Nessuna partita finita. Si salva da sola quando la finisci.",
+  which: "Quale carta è al posto con “?”", whichD: "Le altre le ho lette. Clicca qui sotto sulla carta che manca.",
   did: "Mossa fatta", rest: "Clicca anche sulle altre carte segnate.", step: "Mossa fatta! Ora pesca carte ({0}) e clicca qui sotto su ognuna.", stepA: "Mossa fatta! Ora pesca carte ({0}).", silver: "Argento o oro", gold: "Oro", points: "Punti finali",
   wait: "Hai {0} (+{1}), ma è meglio aspettare.", waitS: "Probabilità di argento o oro: {0} se aspetti, {1} se combini ora.", waitG: "Probabilità di oro: {0} se aspetti, {1} se combini ora.", waitP: "Punti finali: ~{0} se aspetti, ~{1} se combini ora.",
   noWin: "Non vedo la finestra di Okey", noWinD: "Apri Okey nel gioco e sposta il mouse dalle carte. Non ridurre a icona il gioco. Se hai scelto un'altra finestra, ferma la lettura e scegli Metin2.", bad: "Non riesco a leggere una carta", badD: "Sposta il mouse dalle carte. Se non basta, ferma la lettura e clicca tu sulle carte.", badP: "Sposta il mouse dalle carte e fai un altro screenshot.",
@@ -364,28 +372,48 @@ function aligned(img) {
   return ok >= 3;
 }
 const median = a => a.sort((x, y) => x - y)[a.length >> 1];
-/* -1 = loc gol, null = nu se vede bine, altfel numarul cartii */
-function readCard(img, k) {
-  const d = img.data, x0 = CARD_X + k * PITCH, dark = new Uint8Array(CARD_W * CARD_H), R = [], G = [], B = [];
+/* { card: -1 loc gol, null nu se vede, altfel numarul cartii; color; sure: false = citire la limita } */
+function look(img, k) {
+  const d = img.data, x0 = CARD_X + k * PITCH, hi = new Uint8Array(CARD_W * CARD_H), vivid = [[], [], []], pale = [[], [], []];
   for (let y = 0; y < CARD_H; y++) for (let x = 0; x < CARD_W; x++) {
-    const p = (y * img.width + x0 + x) * 4, r = d[p], g = d[p + 1], b = d[p + 2], hi = Math.max(r, g, b);
-    dark[y * CARD_W + x] = hi < 90;
-    if (hi > 100 && hi - Math.min(r, g, b) > hi * .5) { R.push(r); G.push(g); B.push(b); }
+    const p = (y * img.width + x0 + x) * 4, r = d[p], g = d[p + 1], b = d[p + 2], top = Math.max(r, g, b), span = top - Math.min(r, g, b);
+    hi[y * CARD_W + x] = top;
+    if (top > 100 && span > top * .5) { vivid[0].push(r); vivid[1].push(g); vivid[2].push(b); }
+    if (top > 80 && span > top * .3) { pale[0].push(r); pale[1].push(g); pale[2].push(b); }
   }
-  const share = R.length / dark.length;
-  if (share < .15) return -1;
-  if (share < .4) return null;
-  const r = median(R), g = median(G), b = median(B);
-  const color = b > r && b > g ? 2 : r > b && g < r * .5 ? 0 : r >= g * .95 && g > b * 1.8 ? 1 : null;
-  if (color === null) return null;
-  let best = 1e9, value = 0;
-  for (const [v, s] of SHAPES) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-    let n = 0;
-    for (let y = 0; y < DIGIT_ROWS && n < best; y++) for (let x = 0; x < DIGIT_COLS; x++)
-      n += dark[(4 + dy + y) * CARD_W + 12 + dx + x] ^ s[y * DIGIT_COLS + x];
-    if (n < best) { best = n; value = v; }
+  const share = vivid[0].length / hi.length, fine = share >= .4, wide = pale[0].length / hi.length;
+  if (share < .15 && wide < .4) return { card: -1, color: null, sure: true };
+  if (!fine && wide < .4) return { card: null, color: null, sure: false };
+  const [r, g, b] = (fine ? vivid : pale).map(median);
+  let color = b > r && b > g ? 2 : r > b && g < r * .5 ? 0 : r >= g * .95 && g > b * 1.8 ? 1 : null, sure = fine && color !== null;
+  if (color === null) color = r > b && g < r * .62 ? 0 : r >= g * .9 && g > b * 1.25 ? 1 : null;
+  if (color === null) return { card: null, color, sure: false };
+  // pragul de "inchis" obisnuit; daca imaginea e mai deschisa sau mai intunecata, incearca si altele
+  let best = 1e9, next = 1e9, value = 0;
+  for (const limit of [90, 65, 120, 145]) {
+    const dark = hi.map(v => v < limit ? 1 : 0), found = new Map();
+    for (const [v, s] of SHAPES) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      let n = 0;
+      for (let y = 0; y < DIGIT_ROWS; y++) for (let x = 0; x < DIGIT_COLS; x++)
+        n += dark[(4 + dy + y) * CARD_W + 12 + dx + x] ^ s[y * DIGIT_COLS + x];
+      if (n < (found.get(v) ?? 1e9)) found.set(v, n);
+    }
+    const [a, b2] = [...found].sort((x, y) => x[1] - y[1]);
+    if (a[1] < best) { best = a[1]; value = a[0]; next = b2[1]; }
+    if (best <= MAX_DIFF) break;
   }
-  return best <= MAX_DIFF ? color * 8 + value - 1 : null;
+  if (best > MAX_DIFF) { sure = false; if (best > 90 || next - best < 20) return { card: null, color, sure }; }
+  return { card: color * 8 + value - 1, color, sure };
+}
+/* Cele 5 locuri. O citire la limita nu inlocuieste cartea deja stiuta pe locul ei, daca are aceeasi culoare. */
+function readHand(img) {
+  const seen = [0, 1, 2, 3, 4].map(k => look(img, k)), cards = seen.map((c, k) => {
+    const known = stream ? S.slots[k] : -1;
+    return !c.sure && known >= 0 && (c.color === null || c.color === known >> 3) ? known : c.card;
+  });
+  // aceeasi carte de doua ori: cea nesigura e de fapt necunoscuta
+  cards.forEach((c, k) => { if (c >= 0 && cards.some((o, i) => o === c && i !== k && (seen[i].sure || i < k))) cards[k] = null; });
+  return cards;
 }
 
 /* ---------- partida ---------- */
@@ -438,6 +466,7 @@ function paintStats() {
 }
 function askUser() { $("user").value = loadStats().user; $("login").showModal(); $("user").select(); }
 /* Cartile raman pe locul lor; una noua intra pe primul loc liber. */
+let unknown = [];                            // locurile cu o carte pe care nu o recunoaste
 function place(slots, hand) {
   const r = slots.map(c => c >= 0 && hand >> c & 1 ? c : -1);
   for (const c of cardsOf(hand)) if (!r.includes(c)) r[r.indexOf(-1)] = c;
@@ -453,7 +482,11 @@ function setHand(hand, slots) {
 }
 function clickCard(c) {
   const b = 1 << c;
-  if (S.hand & b) setHand(S.hand & ~b);
+  if (unknown.length && !(S.hand & b)) {            // raspunsul la "ce carte e pe locul cu ?"
+    if (S.seen & b) S.seen &= ~b;
+    const slots = [...S.slots]; slots[unknown.shift()] = c;
+    setHand(S.hand | b, slots); shown = "";
+  } else if (S.hand & b) setHand(S.hand & ~b);
   else if (S.seen & b) { remember(); S.seen &= ~b; S.gone &= ~b; }
   else if (stream) { remember(); S.seen |= b; }
   else if (bits(S.hand) >= 5) { $("note").textContent = tr("full") + ". " + tr("fullD"); $("note").hidden = false; return; }
@@ -497,6 +530,7 @@ function paintHand(tip) {
     const was = tip ? tip.slots[k] : -1, c = now >= 0 ? now : was >= 0 && !(S.hand >> was & 1) ? was : -1;
     const el = document.createElement(c < 0 ? "div" : "button");
     el.className = "slot";
+    if (unknown.includes(k)) { const q = document.createElement("div"); q.className = "slot free ask"; q.textContent = "?"; return q; }
     if (c < 0) { el.className += " free"; return el; }
     const held = S.hand >> c & 1;
     el.textContent = c % 8 + 1; el.dataset.c = c >> 3; el.style.setProperty("--c", `var(--${"rga"[c >> 3]})`);
@@ -540,10 +574,11 @@ function render() {
     el.className = "card " + st + (el.classList.contains("play") ? " play" : "");
     el.setAttribute("aria-label", `${cardName(c)}, ${tr(st)}`);
   });
-  const pts = score(), deck = FULL & ~S.seen, key = [S.hand, deck, pts].join();
+  const pts = score(), deck = FULL & ~S.seen, key = [S.hand, deck, pts, unknown.join("")].join();
   $("score").textContent = tr("score", pts);
   $("read").textContent = tr(stream ? "stop" : "read");
   if (key === shown) return;
+  if (unknown.length) { job++; shown = key; last = null; show(() => tr("which"), () => tr("whichD")); return; }
   const n = bits(S.hand), d = bits(deck), auto = !!stream;
   if (last && (last.hand & ~S.seen || !S.hand && d)) last = null;      // partida noua sau pas inapoi
   // mutare inceputa: au iesit doar carti din sfat, dar nu toate
@@ -604,24 +639,22 @@ function processFrame(source, w, h) {
   for (let i = 0; i < img.data.length; i++) diff += Math.abs(img.data[i] - before.data[i]);
   if (diff / img.data.length > 3 && ++restless < PATIENCE) return;      // animatie in curs
   restless = 0;
-  // o carte acoperita de mouse ramane cea stiuta pe locul ei, pana se vede din nou
-  const cards = [0, 1, 2, 3, 4].map(k => { const c = readCard(img, k); return c === null && S.slots[k] >= 0 ? S.slots[k] : c; });
-  const held = cards.filter(c => c !== -1);
-  if (held.includes(null) || new Set(held).size !== held.length) {
-    if (++unread >= PATIENCE) warn("bad", "badD");
-    return;
-  }
-  unread = 0;
+  const read = readHand(img), missing = [0, 1, 2, 3, 4].filter(k => read[k] === null);
+  if (missing.length && ++unread < PATIENCE / 2) return;    // poate trece mouse-ul sau se muta o carte
+  if (!missing.length) unread = 0;
+  if (missing.length > 2) { unknown = []; warn("bad", "badD"); return; }
+  unknown = missing;
+  const cards = read.map(c => c === null ? -1 : c), held = cards.filter(c => c !== -1);
   if (warned) { warned = false; $("note").hidden = true; }
   const hand = held.reduce((m, c) => m | 1 << c, 0);
-  if (!hand && S.seen) { handGone(); S = empty(); }
+  if (!hand && S.seen && !unknown.length) { handGone(); S = empty(); }
   else if (hand !== S.hand) setHand(hand, cards);
   else if (cards.some((c, k) => c !== S.slots[k])) { S.slots = cards; paint(); }
   render();
 }
 function stopReading() {
   if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = box = prev = null; lost = unread = restless = 0; warned = false; shown = ""; render();
+  stream = box = prev = null; unknown = []; lost = unread = restless = 0; warned = false; shown = ""; render();
 }
 async function startReading() {
   if (!navigator.mediaDevices?.getDisplayMedia) { say("noBr", "noBrD"); return; }
@@ -642,10 +675,11 @@ async function readPhoto(blob) {
   const at = locate(x.getImageData(0, 0, c.width, c.height));
   if (!at) { say("noFind", "noFindD"); return; }
   const img = x.getImageData(at.x, at.y, REGION_W, CARD_H);
-  const cards = [0, 1, 2, 3, 4].map(k => readCard(img, k)), held = cards.filter(v => v !== -1);
-  if (held.includes(null) || new Set(held).size !== held.length) { say("bad", "badP"); return; }
-  const hand = held.reduce((m, v) => m | 1 << v, 0);
-  if (!hand && S.seen) { handGone(); S = empty(); }
+  const read = readHand(img);
+  unknown = [0, 1, 2, 3, 4].filter(k => read[k] === null);
+  if (unknown.length > 2) { unknown = []; say("bad", "badP"); return; }
+  const cards = read.map(c => c === null ? -1 : c), hand = cards.reduce((m, c) => c < 0 ? m : m | 1 << c, 0);
+  if (!hand && S.seen && !unknown.length) { handGone(); S = empty(); }
   else if (hand !== S.hand) setHand(hand, cards);
   else S.slots = cards;
   shown = ""; render();
@@ -669,9 +703,9 @@ for (let r = 0; r < 3; r++) {
   }
   $("cards").append(row);
 }
-$("new").onclick = () => { finish(); remember(); S = empty(); prev = last = null; shown = ""; render(); };
+$("new").onclick = () => { finish(); remember(); unknown = []; S = empty(); prev = last = null; shown = ""; render(); };
 $("did").onclick = () => { if (last) { setHand(S.hand & ~last.m.mask); render(); } };
-$("undo").onclick = () => { if (past.length) { S = past.pop(); render(); } };
+$("undo").onclick = () => { if (past.length) { unknown = []; S = past.pop(); render(); } };
 $("read").onclick = () => stream ? stopReading() : startReading();
 $("plus").onclick = () => { S.base += 10; render(); };
 $("minus").onclick = () => { S.base = Math.max(0, S.base - 10); render(); };
