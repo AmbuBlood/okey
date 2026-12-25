@@ -12,8 +12,27 @@
   .top { display:flex; justify-content:flex-end; margin-bottom:12px; }
   select { font:inherit; color:var(--fg); background:var(--panel); border:1px solid #4a505c; border-radius:6px; padding:6px 8px; }
   select:focus-visible { outline:3px solid #8ab8ff; outline-offset:2px; }
-  #advice { font-size:26px; line-height:1.2; margin:0; min-height:62px; text-wrap:balance; }
-  #detail { color:var(--muted); margin:6px 0 16px; min-height:48px; white-space:pre-line; }
+  #panel { background:var(--panel); border:1px solid #3a404b; border-left:6px solid #4a505c; border-radius:10px; padding:16px; margin-bottom:20px; transition:opacity .15s; }
+  #panel.combine { border-left-color:#3fae6a; } #panel.discard { border-left-color:#e08a3c; }
+  #panel.busy { opacity:.55; }
+  #advice { font-size:23px; line-height:1.25; margin:0; min-height:58px; text-wrap:balance; }
+  #hand { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin:14px 0 12px; }
+  .slot { position:relative; height:76px; padding:0; border:0; border-radius:8px; font-size:30px; font-weight:700; color:#fff; background:var(--c); }
+  .slot[data-c="1"] { color:#231a00; }
+  .slot.free { background:none; border:2px dashed #4a505c; }
+  .slot.keep { opacity:.4; } .slot.keep:hover { opacity:.7; }
+  .slot.play { outline:3px solid #fff; outline-offset:3px; }
+  .slot.gone { background:#3a404b; color:#a5abb5; }
+  .slot.gone::after { content:"✓"; position:absolute; top:2px; right:7px; font-size:18px; color:#6fd899; }
+  .slot.play:focus-visible { outline-color:#8ab8ff; }
+  #detail { color:#c9ced7; margin:0; min-height:72px; white-space:pre-line; }
+  #did { margin-top:12px; width:100%; font-weight:600; background:#2f7d4e; border-color:#3fae6a; padding:11px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; font-size:13px; color:var(--muted); }
+  .stats b { display:block; font-size:18px; color:var(--fg); font-variant-numeric:tabular-nums; }
+  .stats i { display:block; height:5px; border-radius:3px; background:#444b57; margin-top:5px; overflow:hidden; }
+  .stats i::after { content:""; display:block; height:100%; width:var(--w); background:var(--k); }
+  #note { color:#ffc27a; margin:10px 0 0; }
+  [hidden] { display:none !important; }
   .row { display:grid; grid-template-columns:repeat(8,1fr); gap:6px; margin-bottom:6px; }
   button { font:inherit; color:var(--fg); background:var(--panel); border:1px solid #4a505c; border-radius:6px; padding:8px 12px; cursor:pointer; }
   button:hover { border-color:#8b93a1; }
@@ -21,6 +40,7 @@
   .card { font-size:20px; font-weight:700; padding:12px 0; border:3px solid transparent; color:#fff; background:var(--c); }
   .card[data-c="1"] { color:#231a00; }
   .card.hand { background:#fff; color:var(--ink); border-color:var(--c); }
+  .card.play { outline:3px solid #fff; outline-offset:2px; }
   .card.out { background:#30343c; color:#848b97; text-decoration:line-through; }
   .legend { color:var(--muted); font-size:14px; margin:8px 0 16px; }
   .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -34,8 +54,18 @@
 <body>
 <main>
   <div class="top"><select id="lang"></select></div>
-  <h1 id="advice" aria-live="polite"></h1>
-  <p id="detail"></p>
+  <section id="panel">
+    <h1 id="advice" aria-live="polite"></h1>
+    <div id="hand"></div>
+    <p id="detail"></p>
+    <p id="note" role="status" hidden></p>
+    <button id="did" data-t="did" hidden></button>
+    <div class="stats" id="stats" hidden>
+      <div><span data-t="silver"></span><b id="s1"></b><i id="b1" style="--k:#c3cad6"></i></div>
+      <div><span data-t="gold"></span><b id="s2"></b><i id="b2" style="--k:#e6b422"></i></div>
+      <div><span data-t="points"></span><b id="s3"></b></div>
+    </div>
+  </section>
   <div id="cards"></div>
   <p class="legend" data-t="legend"></p>
   <div class="bar">
@@ -173,7 +203,8 @@ ro: { name: "Română", title: "Asistent Okey", colors: ["roșu", "galben", "alb
   h2: "Cu poze:", p2: "apasă Win+Shift+S, decupează fereastra Okey, apoi apasă Ctrl+V în pagină. Fă o poză după fiecare mutare, când ai din nou 5 cărți.",
   h3: "Automat:", p3: "apasă „Citește ecranul” și alege fereastra Metin2. Ține pagina vizibilă lângă joc. Imaginea rămâne pe calculatorul tău.",
   full: "Ai deja 5 cărți în mână", fullD: "Apasă întâi pe cartea care a ieșit.", draw: "Trage cărți", drawD: "În mână: {0} · În pachet: {1}.", drawAuto: "Dacă ai început o combinație, termin-o întâi.", drawMan: "Apasă mai jos pe cărțile pe care le tragi.",
-  calc: "Calculez…", done: "Gata, nu mai ai combinații", doneD: "Scor final: {0}. Apasă „Sfârșit” în joc, apoi „Joc nou” aici.", discard: "Aruncă {0}", combine: "Combină {0} (+{1})", left: "Clic stânga pe fiecare dintre ele în joc.", right: "Clic dreapta pe ea în joc, apoi trage alta.", est: "Estimare prudentă: ~{0} puncte · argint sau aur {1}% · aur {2}%",
+  calc: "Calculez…", done: "Gata, nu mai ai combinații", doneD: "Scor final: {0}. Apasă „Sfârșit” în joc, apoi „Joc nou” aici.", discard: "Aruncă {0}", combine: "Combină {0} (+{1})", left: "Clic stânga pe fiecare dintre ele în joc.", right: "Clic dreapta pe ea în joc, apoi trage alta.",
+  did: "Am făcut mutarea", rest: "Apasă și pe celelalte cărți marcate.", step: "Gata mutarea! Acum trage cărți ({0}) și apasă mai jos pe fiecare carte trasă.", stepA: "Gata mutarea! Acum trage cărți ({0}).", silver: "Argint sau aur", gold: "Aur", points: "Puncte la final",
   wait: "Ai {0} (+{1}), dar e mai bine să aștepți.", waitS: "Șanse de argint sau aur: {0} dacă aștepți, {1} dacă combini acum.", waitG: "Șanse de aur: {0} dacă aștepți, {1} dacă combini acum.", waitP: "Puncte la final: ~{0} dacă aștepți, ~{1} dacă combini acum.",
   noWin: "Nu văd fereastra Okey", noWinD: "Deschide Okey în joc. Dacă ai ales alt ecran, oprește citirea și alege fereastra Metin2.", bad: "Nu văd bine o carte", badD: "Mută mouse-ul de pe cărți. Dacă nu ajută, oprește citirea și apasă tu pe cărți.", badP: "Mută mouse-ul de pe cărți și fă altă poză.",
   noBr: "Browserul nu poate citi ecranul", noBrD: "Folosește Chrome sau Edge pe calculator, ori apasă tu pe cărți.", noPick: "Nu ai ales nicio fereastră", noPickD: "Apasă din nou „Citește ecranul” sau apasă tu pe cărți.", noOpen: "Nu pot deschide poza", noOpenD: "Încearcă o captură făcută cu Win+Shift+S.", noFind: "Nu găsesc cărțile în poză", noFindD: "Decupează toată fereastra Okey, fără să o micșorezi. Pozele făcute cu telefonul nu merg.", noImg: "Nu ai copiat o poză", noImgD: "Apasă Win+Shift+S, decupează fereastra Okey, apoi Ctrl+V aici." },
@@ -183,7 +214,8 @@ en: { name: "English", title: "Okey Assistant", colors: ["red", "yellow", "blue"
   h2: "Screenshots:", p2: "press Win+Shift+S, cut out the Okey window, then press Ctrl+V on this page. Take one after every move, when you have 5 cards again.",
   h3: "Automatic:", p3: "click “Read screen” and choose the Metin2 window. Keep this page visible next to the game. The image stays on your computer.",
   full: "You already have 5 cards in hand", fullD: "First click the card that left your hand.", draw: "Draw cards", drawD: "In hand: {0} · In deck: {1}.", drawAuto: "If you started a combination, finish it first.", drawMan: "Click the cards you draw below.",
-  calc: "Calculating…", done: "Done, no combinations left", doneD: "Final score: {0}. Click “End” in the game, then “New game” here.", discard: "Discard {0}", combine: "Combine {0} (+{1})", left: "Left-click each of them in the game.", right: "Right-click it in the game, then draw another.", est: "Cautious estimate: ~{0} points · silver or gold {1}% · gold {2}%",
+  calc: "Calculating…", done: "Done, no combinations left", doneD: "Final score: {0}. Click “End” in the game, then “New game” here.", discard: "Discard {0}", combine: "Combine {0} (+{1})", left: "Left-click each of them in the game.", right: "Right-click it in the game, then draw another.",
+  did: "I made this move", rest: "Click the other marked cards too.", step: "Move done! Now draw cards ({0}) and click each one below.", stepA: "Move done! Now draw cards ({0}).", silver: "Silver or gold", gold: "Gold", points: "Final points",
   wait: "You have {0} (+{1}), but waiting is better.", waitS: "Chance of silver or gold: {0} if you wait, {1} if you combine now.", waitG: "Chance of gold: {0} if you wait, {1} if you combine now.", waitP: "Final points: ~{0} if you wait, ~{1} if you combine now.",
   noWin: "I can't see the Okey window", noWinD: "Open Okey in the game. If you chose another screen, stop reading and choose the Metin2 window.", bad: "I can't read one of the cards", badD: "Move the mouse off the cards. If that doesn't help, stop reading and click the cards yourself.", badP: "Move the mouse off the cards and take another screenshot.",
   noBr: "This browser can't read the screen", noBrD: "Use Chrome or Edge on a computer, or click the cards yourself.", noPick: "No window was chosen", noPickD: "Click “Read screen” again or click the cards yourself.", noOpen: "I can't open this image", noOpenD: "Try a screenshot taken with Win+Shift+S.", noFind: "I can't find the cards in this image", noFindD: "Cut out the whole Okey window without resizing it. Phone photos don't work.", noImg: "You haven't copied an image", noImgD: "Press Win+Shift+S, cut out the Okey window, then press Ctrl+V here." },
@@ -193,7 +225,8 @@ de: { name: "Deutsch", title: "Okey-Assistent", colors: ["Rot", "Gelb", "Blau"],
   h2: "Mit Screenshots:", p2: "Drücke Win+Shift+S, schneide das Okey-Fenster aus und drücke hier Strg+V. Mach nach jedem Zug einen Screenshot, sobald du wieder 5 Karten hast.",
   h3: "Automatisch:", p3: "Klicke auf „Bildschirm lesen“ und wähle das Metin2-Fenster. Lass diese Seite neben dem Spiel sichtbar. Das Bild bleibt auf deinem Computer.",
   full: "Du hast schon 5 Karten auf der Hand", fullD: "Klicke zuerst auf die Karte, die weg ist.", draw: "Karten ziehen", drawD: "Auf der Hand: {0} · Im Stapel: {1}.", drawAuto: "Wenn du eine Kombination begonnen hast, beende sie zuerst.", drawMan: "Klicke unten auf die Karten, die du ziehst.",
-  calc: "Berechne…", done: "Fertig, keine Kombinationen mehr", doneD: "Endstand: {0}. Beende die Runde im Spiel und klicke dann hier auf „Neues Spiel“.", discard: "{0} abwerfen", combine: "{0} kombinieren (+{1})", left: "Klicke im Spiel mit links auf jede dieser Karten.", right: "Klicke im Spiel mit rechts darauf und ziehe eine neue Karte.", est: "Vorsichtige Schätzung: ~{0} Punkte · Silber oder Gold {1} % · Gold {2} %",
+  calc: "Berechne…", done: "Fertig, keine Kombinationen mehr", doneD: "Endstand: {0}. Beende die Runde im Spiel und klicke dann hier auf „Neues Spiel“.", discard: "{0} abwerfen", combine: "{0} kombinieren (+{1})", left: "Klicke im Spiel mit links auf jede dieser Karten.", right: "Klicke im Spiel mit rechts darauf und ziehe eine neue Karte.",
+  did: "Zug gemacht", rest: "Klicke auch auf die anderen markierten Karten.", step: "Zug fertig! Ziehe jetzt Karten ({0}) und klicke unten auf jede gezogene Karte.", stepA: "Zug fertig! Ziehe jetzt Karten ({0}).", silver: "Silber oder Gold", gold: "Gold", points: "Punkte am Ende",
   wait: "Du hast {0} (+{1}), aber Warten ist besser.", waitS: "Chance auf Silber oder Gold: {0} beim Warten, {1} beim Kombinieren.", waitG: "Chance auf Gold: {0} beim Warten, {1} beim Kombinieren.", waitP: "Punkte am Ende: ~{0} beim Warten, ~{1} beim Kombinieren.",
   noWin: "Ich sehe das Okey-Fenster nicht", noWinD: "Öffne Okey im Spiel. Wenn du einen anderen Bildschirm gewählt hast, beende das Lesen und wähle das Metin2-Fenster.", bad: "Eine Karte ist nicht lesbar", badD: "Nimm die Maus von den Karten. Wenn das nicht hilft, beende das Lesen und klicke die Karten selbst an.", badP: "Nimm die Maus von den Karten und mach einen neuen Screenshot.",
   noBr: "Dieser Browser kann den Bildschirm nicht lesen", noBrD: "Nutze Chrome oder Edge am Computer oder klicke die Karten selbst an.", noPick: "Kein Fenster ausgewählt", noPickD: "Klicke noch einmal auf „Bildschirm lesen“ oder klicke die Karten selbst an.", noOpen: "Das Bild lässt sich nicht öffnen", noOpenD: "Versuche einen Screenshot mit Win+Shift+S.", noFind: "Keine Karten im Bild gefunden", noFindD: "Schneide das ganze Okey-Fenster aus, ohne es zu verkleinern. Handyfotos funktionieren nicht.", noImg: "Du hast kein Bild kopiert", noImgD: "Drücke Win+Shift+S, schneide das Okey-Fenster aus und drücke hier Strg+V." },
@@ -203,7 +236,8 @@ tr: { name: "Türkçe", title: "Okey Asistanı", colors: ["kırmızı", "sarı",
   h2: "Ekran görüntüsüyle:", p2: "Win+Shift+S'ye bas, Okey penceresini kes, sonra bu sayfada Ctrl+V'ye bas. Her hamleden sonra, elinde yeniden 5 kart olunca bir görüntü al.",
   h3: "Otomatik:", p3: "“Ekranı oku”ya tıkla ve Metin2 penceresini seç. Bu sayfayı oyunun yanında görünür tut. Görüntü bilgisayarında kalır.",
   full: "Elinde zaten 5 kart var", fullD: "Önce elinden çıkan karta tıkla.", draw: "Kart çek", drawD: "Elde: {0} · Destede: {1}.", drawAuto: "Bir kombinasyona başladıysan önce onu bitir.", drawMan: "Aşağıda çektiğin kartlara tıkla.",
-  calc: "Hesaplanıyor…", done: "Bitti, başka kombinasyon yok", doneD: "Son puan: {0}. Oyunda turu bitir, sonra burada “Yeni oyun”a tıkla.", discard: "At: {0}", combine: "Birleştir: {0} (+{1})", left: "Oyunda her birine sol tıkla.", right: "Oyunda ona sağ tıkla, sonra yeni kart çek.", est: "Temkinli tahmin: ~{0} puan · gümüş veya altın %{1} · altın %{2}",
+  calc: "Hesaplanıyor…", done: "Bitti, başka kombinasyon yok", doneD: "Son puan: {0}. Oyunda turu bitir, sonra burada “Yeni oyun”a tıkla.", discard: "At: {0}", combine: "Birleştir: {0} (+{1})", left: "Oyunda her birine sol tıkla.", right: "Oyunda ona sağ tıkla, sonra yeni kart çek.",
+  did: "Hamleyi yaptım", rest: "İşaretli diğer kartlara da tıkla.", step: "Hamle tamam! Şimdi kart çek ({0}) ve aşağıda çektiğin her karta tıkla.", stepA: "Hamle tamam! Şimdi kart çek ({0}).", silver: "Gümüş veya altın", gold: "Altın", points: "Oyun sonu puanı",
   wait: "Elinde {0} (+{1}) var, ama beklemek daha iyi.", waitS: "Gümüş veya altın şansı: beklersen {0}, şimdi birleştirirsen {1}.", waitG: "Altın şansı: beklersen {0}, şimdi birleştirirsen {1}.", waitP: "Oyun sonu puanı: beklersen ~{0}, şimdi birleştirirsen ~{1}.",
   noWin: "Okey penceresini göremiyorum", noWinD: "Oyunda Okey'i aç. Başka bir ekran seçtiysen okumayı durdur ve Metin2 penceresini seç.", bad: "Bir kartı okuyamıyorum", badD: "Fareyi kartların üzerinden çek. İşe yaramazsa okumayı durdur ve kartlara kendin tıkla.", badP: "Fareyi kartların üzerinden çek ve yeni bir görüntü al.",
   noBr: "Bu tarayıcı ekranı okuyamıyor", noBrD: "Bilgisayarda Chrome veya Edge kullan ya da kartlara kendin tıkla.", noPick: "Pencere seçilmedi", noPickD: "Tekrar “Ekranı oku”ya tıkla ya da kartlara kendin tıkla.", noOpen: "Görüntü açılamadı", noOpenD: "Win+Shift+S ile alınmış bir ekran görüntüsü dene.", noFind: "Görüntüde kartları bulamadım", noFindD: "Okey penceresinin tamamını küçültmeden kes. Telefonla çekilen fotoğraflar çalışmaz.", noImg: "Bir görüntü kopyalamadın", noImgD: "Win+Shift+S'ye bas, Okey penceresini kes, sonra burada Ctrl+V'ye bas." },
@@ -213,7 +247,8 @@ pl: { name: "Polski", title: "Asystent Okey", colors: ["czerwona", "żółta", "
   h2: "Ze zrzutami ekranu:", p2: "naciśnij Win+Shift+S, wytnij okno Okey, a potem naciśnij Ctrl+V na tej stronie. Rób zrzut po każdym ruchu, gdy znów masz 5 kart.",
   h3: "Automatycznie:", p3: "kliknij „Czytaj ekran” i wybierz okno Metin2. Trzymaj tę stronę widoczną obok gry. Obraz pozostaje na twoim komputerze.",
   full: "Masz już 5 kart w ręce", fullD: "Najpierw kliknij kartę, która wyszła z ręki.", draw: "Dobierz karty", drawD: "W ręce: {0} · W talii: {1}.", drawAuto: "Jeśli zacząłeś układać kombinację, najpierw ją dokończ.", drawMan: "Kliknij poniżej karty, które dobierasz.",
-  calc: "Obliczam…", done: "Koniec, brak kombinacji", doneD: "Wynik końcowy: {0}. Zakończ rundę w grze, a potem kliknij tutaj „Nowa gra”.", discard: "Odrzuć: {0}", combine: "Połącz: {0} (+{1})", left: "Kliknij każdą z nich w grze lewym przyciskiem.", right: "Kliknij ją w grze prawym przyciskiem, potem dobierz kolejną.", est: "Ostrożny szacunek: ~{0} pkt · srebro lub złoto {1}% · złoto {2}%",
+  calc: "Obliczam…", done: "Koniec, brak kombinacji", doneD: "Wynik końcowy: {0}. Zakończ rundę w grze, a potem kliknij tutaj „Nowa gra”.", discard: "Odrzuć: {0}", combine: "Połącz: {0} (+{1})", left: "Kliknij każdą z nich w grze lewym przyciskiem.", right: "Kliknij ją w grze prawym przyciskiem, potem dobierz kolejną.",
+  did: "Ruch wykonany", rest: "Kliknij też pozostałe zaznaczone karty.", step: "Ruch gotowy! Teraz dobierz karty ({0}) i kliknij poniżej każdą dobraną.", stepA: "Ruch gotowy! Teraz dobierz karty ({0}).", silver: "Srebro lub złoto", gold: "Złoto", points: "Punkty na koniec",
   wait: "Masz {0} (+{1}), ale lepiej poczekać.", waitS: "Szansa na srebro lub złoto: {0}, jeśli poczekasz, {1}, jeśli połączysz teraz.", waitG: "Szansa na złoto: {0}, jeśli poczekasz, {1}, jeśli połączysz teraz.", waitP: "Punkty na koniec: ~{0}, jeśli poczekasz, ~{1}, jeśli połączysz teraz.",
   noWin: "Nie widzę okna Okey", noWinD: "Otwórz Okey w grze. Jeśli wybrano inny ekran, zatrzymaj czytanie i wybierz okno Metin2.", bad: "Nie mogę odczytać jednej karty", badD: "Zabierz mysz z kart. Jeśli to nie pomoże, zatrzymaj czytanie i klikaj karty samodzielnie.", badP: "Zabierz mysz z kart i zrób nowy zrzut.",
   noBr: "Ta przeglądarka nie może czytać ekranu", noBrD: "Użyj Chrome lub Edge na komputerze albo klikaj karty samodzielnie.", noPick: "Nie wybrano okna", noPickD: "Kliknij ponownie „Czytaj ekran” albo klikaj karty samodzielnie.", noOpen: "Nie mogę otworzyć obrazu", noOpenD: "Spróbuj zrzutu zrobionego przez Win+Shift+S.", noFind: "Nie znajduję kart na obrazie", noFindD: "Wytnij całe okno Okey bez zmniejszania. Zdjęcia z telefonu nie działają.", noImg: "Nie skopiowano obrazu", noImgD: "Naciśnij Win+Shift+S, wytnij okno Okey, a potem naciśnij tutaj Ctrl+V." },
@@ -223,7 +258,8 @@ es: { name: "Español", title: "Asistente de Okey", colors: ["rojo", "amarillo",
   h2: "Con capturas:", p2: "pulsa Win+Shift+S, recorta la ventana de Okey y pulsa Ctrl+V en esta página. Haz una captura después de cada jugada, cuando vuelvas a tener 5 cartas.",
   h3: "Automático:", p3: "haz clic en «Leer pantalla» y elige la ventana de Metin2. Mantén esta página visible junto al juego. La imagen se queda en tu ordenador.",
   full: "Ya tienes 5 cartas en la mano", fullD: "Primero haz clic en la carta que ha salido.", draw: "Roba cartas", drawD: "En la mano: {0} · En el mazo: {1}.", drawAuto: "Si has empezado una combinación, termínala primero.", drawMan: "Haz clic abajo en las cartas que robas.",
-  calc: "Calculando…", done: "Fin, no quedan combinaciones", doneD: "Puntuación final: {0}. Termina la ronda en el juego y haz clic aquí en «Nueva partida».", discard: "Descarta {0}", combine: "Combina {0} (+{1})", left: "Haz clic izquierdo en cada una en el juego.", right: "Haz clic derecho en ella en el juego y roba otra.", est: "Estimación prudente: ~{0} puntos · plata u oro {1} % · oro {2} %",
+  calc: "Calculando…", done: "Fin, no quedan combinaciones", doneD: "Puntuación final: {0}. Termina la ronda en el juego y haz clic aquí en «Nueva partida».", discard: "Descarta {0}", combine: "Combina {0} (+{1})", left: "Haz clic izquierdo en cada una en el juego.", right: "Haz clic derecho en ella en el juego y roba otra.",
+  did: "Jugada hecha", rest: "Haz clic también en las otras cartas marcadas.", step: "¡Jugada hecha! Ahora roba cartas ({0}) y haz clic abajo en cada una.", stepA: "¡Jugada hecha! Ahora roba cartas ({0}).", silver: "Plata u oro", gold: "Oro", points: "Puntos al final",
   wait: "Tienes {0} (+{1}), pero es mejor esperar.", waitS: "Probabilidad de plata u oro: {0} si esperas, {1} si combinas ahora.", waitG: "Probabilidad de oro: {0} si esperas, {1} si combinas ahora.", waitP: "Puntos al final: ~{0} si esperas, ~{1} si combinas ahora.",
   noWin: "No veo la ventana de Okey", noWinD: "Abre Okey en el juego. Si elegiste otra pantalla, detén la lectura y elige la ventana de Metin2.", bad: "No puedo leer una carta", badD: "Aparta el ratón de las cartas. Si no ayuda, detén la lectura y haz clic tú en las cartas.", badP: "Aparta el ratón de las cartas y haz otra captura.",
   noBr: "Este navegador no puede leer la pantalla", noBrD: "Usa Chrome o Edge en un ordenador, o haz clic tú en las cartas.", noPick: "No has elegido ninguna ventana", noPickD: "Vuelve a hacer clic en «Leer pantalla» o haz clic tú en las cartas.", noOpen: "No puedo abrir la imagen", noOpenD: "Prueba con una captura hecha con Win+Shift+S.", noFind: "No encuentro las cartas en la imagen", noFindD: "Recorta toda la ventana de Okey sin reducirla. Las fotos del móvil no funcionan.", noImg: "No has copiado una imagen", noImgD: "Pulsa Win+Shift+S, recorta la ventana de Okey y pulsa Ctrl+V aquí." },
@@ -233,7 +269,8 @@ it: { name: "Italiano", title: "Assistente Okey", colors: ["rosso", "giallo", "b
   h2: "Con screenshot:", p2: "premi Win+Shift+S, ritaglia la finestra di Okey, poi premi Ctrl+V in questa pagina. Fanne uno dopo ogni mossa, quando hai di nuovo 5 carte.",
   h3: "Automatico:", p3: "clicca su “Leggi schermo” e scegli la finestra di Metin2. Tieni questa pagina visibile accanto al gioco. L'immagine resta sul tuo computer.",
   full: "Hai già 5 carte in mano", fullD: "Prima clicca sulla carta che è uscita.", draw: "Pesca carte", drawD: "In mano: {0} · Nel mazzo: {1}.", drawAuto: "Se hai iniziato una combinazione, prima completala.", drawMan: "Clicca qui sotto sulle carte che peschi.",
-  calc: "Calcolo…", done: "Finito, nessuna combinazione rimasta", doneD: "Punteggio finale: {0}. Termina la partita nel gioco, poi clicca qui su “Nuova partita”.", discard: "Scarta {0}", combine: "Combina {0} (+{1})", left: "Clicca con il tasto sinistro su ognuna nel gioco.", right: "Clicca con il tasto destro nel gioco, poi pesca un'altra carta.", est: "Stima prudente: ~{0} punti · argento o oro {1}% · oro {2}%",
+  calc: "Calcolo…", done: "Finito, nessuna combinazione rimasta", doneD: "Punteggio finale: {0}. Termina la partita nel gioco, poi clicca qui su “Nuova partita”.", discard: "Scarta {0}", combine: "Combina {0} (+{1})", left: "Clicca con il tasto sinistro su ognuna nel gioco.", right: "Clicca con il tasto destro nel gioco, poi pesca un'altra carta.",
+  did: "Mossa fatta", rest: "Clicca anche sulle altre carte segnate.", step: "Mossa fatta! Ora pesca carte ({0}) e clicca qui sotto su ognuna.", stepA: "Mossa fatta! Ora pesca carte ({0}).", silver: "Argento o oro", gold: "Oro", points: "Punti finali",
   wait: "Hai {0} (+{1}), ma è meglio aspettare.", waitS: "Probabilità di argento o oro: {0} se aspetti, {1} se combini ora.", waitG: "Probabilità di oro: {0} se aspetti, {1} se combini ora.", waitP: "Punti finali: ~{0} se aspetti, ~{1} se combini ora.",
   noWin: "Non vedo la finestra di Okey", noWinD: "Apri Okey nel gioco. Se hai scelto un altro schermo, ferma la lettura e scegli la finestra di Metin2.", bad: "Non riesco a leggere una carta", badD: "Sposta il mouse dalle carte. Se non basta, ferma la lettura e clicca tu sulle carte.", badP: "Sposta il mouse dalle carte e fai un altro screenshot.",
   noBr: "Questo browser non può leggere lo schermo", noBrD: "Usa Chrome o Edge su un computer, oppure clicca tu sulle carte.", noPick: "Nessuna finestra scelta", noPickD: "Clicca di nuovo su “Leggi schermo” oppure clicca tu sulle carte.", noOpen: "Non riesco ad aprire l'immagine", noOpenD: "Prova con uno screenshot fatto con Win+Shift+S.", noFind: "Non trovo le carte nell'immagine", noFindD: "Ritaglia tutta la finestra di Okey senza rimpicciolirla. Le foto fatte col telefono non funzionano.", noImg: "Non hai copiato un'immagine", noImgD: "Premi Win+Shift+S, ritaglia la finestra di Okey, poi premi Ctrl+V qui." }
@@ -321,7 +358,7 @@ function clickCard(c) {
   if (S.hand & b) setHand(S.hand & ~b);
   else if (S.seen & b) { remember(); S.seen &= ~b; S.gone &= ~b; }
   else if (stream) { remember(); S.seen |= b; }
-  else if (bits(S.hand) >= 5) { say("full", "fullD"); return; }
+  else if (bits(S.hand) >= 5) { $("note").textContent = tr("full") + ". " + tr("fullD"); $("note").hidden = false; return; }
   else setHand(S.hand | b);
   render();
 }
@@ -337,8 +374,41 @@ try {
     brains.push(w);
   }
 } catch { brains = []; /* fara Workeri: calcul mai scurt, in pagina */ }
-let paint = () => {};
-function show(title, detail) { paint = () => { $("advice").textContent = title(); $("detail").textContent = detail(); }; paint(); }
+/* Sfatul curent ({ hand, m, combo }) ramane pe ecran pana cand mutarea e facuta si ai tras cartile. */
+let last = null, paint = () => {};
+function show(title, detail, tip = null) {
+  paint = () => {
+    $("advice").textContent = title(); $("detail").textContent = detail();
+    $("panel").className = tip ? tip.m.combo ? "combine" : "discard" : "";
+    $("note").hidden = true;
+    $("did").hidden = !tip || !!stream || !(tip.m.mask & S.hand);
+    $("stats").hidden = !tip;
+    if (tip) {
+      const pc = x => Math.round(x * 100) + "%";
+      $("s1").textContent = pc(tip.m.silver); $("b1").style.setProperty("--w", pc(tip.m.silver));
+      $("s2").textContent = pc(tip.m.gold); $("b2").style.setProperty("--w", pc(tip.m.gold));
+      $("s3").textContent = "~" + Math.round(tip.m.final);
+    }
+    paintHand(tip);
+  };
+  paint();
+}
+/* Cele 5 carti din mana: cele de jucat sunt scoase in fata, cele deja jucate au bifa. */
+function paintHand(tip) {
+  const cards = cardsOf(tip ? tip.hand : S.hand).sort((a, b) => a % 8 - b % 8 || a - b);
+  $("hand").replaceChildren(...[0, 1, 2, 3, 4].map(k => {
+    const c = cards[k], el = document.createElement(c === undefined ? "div" : "button");
+    el.className = "slot";
+    if (c === undefined) { el.className += " free"; return el; }
+    const held = S.hand >> c & 1;
+    el.textContent = c % 8 + 1; el.dataset.c = c >> 3; el.style.setProperty("--c", `var(--${"rga"[c >> 3]})`);
+    if (tip) el.className += !held ? " gone" : tip.m.mask >> c & 1 ? " play" : " keep";
+    el.setAttribute("aria-label", `${cardName(c)}, ${tr(held ? "hand" : "out")}`);
+    el.onclick = () => { if (S.hand >> c & 1) clickCard(c); };
+    return el;
+  }));
+  document.querySelectorAll(".card").forEach((el, c) => el.classList.toggle("play", !!tip && !!(tip.m.mask & S.hand & 1 << c)));
+}
 function say(title, detail) { job++; shown = ""; show(() => tr(title), () => detail ? tr(detail) : ""); }
 const namesOf = m => cardsOf(m.mask).sort((a, b) => a % 8 - b % 8).map(cardName).join(", ");
 /* De ce e mai bine sa astepti, desi ai deja o combinatie. */
@@ -368,26 +438,33 @@ function applyLang() {
 function render() {
   document.querySelectorAll(".card").forEach((el, c) => {
     const st = S.hand >> c & 1 ? "hand" : S.seen >> c & 1 ? "out" : "deck";
-    el.className = "card " + st;
+    el.className = "card " + st + (el.classList.contains("play") ? " play" : "");
     el.setAttribute("aria-label", `${cardName(c)}, ${tr(st)}`);
   });
   const pts = score(), deck = FULL & ~S.seen, key = [S.hand, deck, pts].join();
   $("score").textContent = tr("score", pts);
   $("read").textContent = tr(stream ? "stop" : "read");
   if (key === shown) return;
-  const n = bits(S.hand), d = bits(deck);
-  if (n < Math.min(5, n + d)) {
-    job++; const auto = !!stream;
-    show(() => tr("draw"), () => tr("drawD", n, d) + " " + tr(auto ? "drawAuto" : "drawMan"));
-    shown = key; return;
+  const n = bits(S.hand), d = bits(deck), auto = !!stream;
+  if (last && (last.hand & ~S.seen || !S.hand && d)) last = null;      // partida noua sau pas inapoi
+  // mutare inceputa: au iesit doar carti din sfat, dar nu toate
+  const begun = last && last.m.mask & S.hand && S.hand !== last.hand && (S.hand | last.m.mask) === last.hand;
+  if (begun || n < Math.min(5, n + d)) {
+    job++; shown = key;
+    if (last) {
+      const left = last.m.mask & S.hand && (S.hand | last.m.mask) === last.hand;   // fals daca ai jucat altceva
+      show(() => moveText(last.m), () => left ? tr(auto ? "left" : "rest") : tr(auto ? "stepA" : "step", Math.min(5 - n, d)), last);
+    } else show(() => tr("draw"), () => tr("drawD", n, d) + " " + tr(auto ? "drawAuto" : "drawMan"));
+    return;
   }
-  say("calc"); shown = key;
+  job++; shown = key;
+  if (last) $("panel").classList.add("busy"); else show(() => tr("calc"), () => "");
   const mine = job;
   const done = ({ move: m, combo }) => {
     if (mine !== job) return;
-    if (!m) { show(() => tr("done"), () => tr("doneD", pts)); return; }
-    const pc = x => Math.round(x * 100);
-    show(() => moveText(m), () => tr(m.combo ? "left" : "right") + "\n" + (combo ? whyWait(m, combo) : tr("est", Math.round(m.final), pc(m.silver), pc(m.gold))));
+    if (!m) { last = null; show(() => tr("done"), () => tr("doneD", pts)); return; }
+    const tip = last = { hand: S.hand, m };
+    show(() => moveText(m), () => tr(m.combo ? "left" : "right") + (combo ? "\n" + whyWait(m, combo) : ""), tip);
   };
   setTimeout(() => {
     if (mine !== job) return;
@@ -479,7 +556,8 @@ for (let r = 0; r < 3; r++) {
   }
   $("cards").append(row);
 }
-$("new").onclick = () => { remember(); S = empty(); prev = null; render(); };
+$("new").onclick = () => { remember(); S = empty(); prev = last = null; shown = ""; render(); };
+$("did").onclick = () => { if (last) { setHand(S.hand & ~last.m.mask); render(); } };
 $("undo").onclick = () => { if (past.length) { S = past.pop(); render(); } };
 $("read").onclick = () => stream ? stopReading() : startReading();
 $("plus").onclick = () => { S.base += 10; render(); };
